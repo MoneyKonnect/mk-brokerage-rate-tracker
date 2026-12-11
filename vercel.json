@@ -1,0 +1,7 @@
+{
+  "functions": { "api/index.py": { "maxDuration": 60, "includeFiles": "api/_*.{py,json}" } },
+  "rewrites": [ { "source": "/api/(.*)", "destination": "/api/index" } ],
+  "headers": [ { "source": "/(.*)", "headers": [
+    { "key": "X-Frame-Options", "value": "DENY" },
+    { "key": "Referrer-Policy", "value": "same-origin" } ] } ]
+}

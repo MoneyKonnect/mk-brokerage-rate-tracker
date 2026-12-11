@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Brokerage rate tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a newspaper graphics desk on brokerage money: the finding first, numbers right-aligned, nothing decorative.
+   IDEA: the AMC rate card / rate sheet a distributor pins up, with this month's moves marked in ink.
+   PICTURE: the movers board — two ranked bar lists, increases in green, cuts in carmine — beside the month picker.
+   COLOUR and TYPE: white ground, ink #10131a, prussian #0b4f8a for actions, green #1a7f37 up, carmine #c1121f down. Literata for titles and figures, Inter for UI.
+   LAYOUT: header with finding + actions; overdue strip; movers board; AMC tiles; detail view by hash; search. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6270,#9aa1ad);--line:light-dark(#e3e5ea,#262b34);--soft:light-dark(#f5f6f8,#171b22);--pr:light-dark(#0b4f8a,#6aa8e0);--up:light-dark(#1a7f37,#4cc06d);--dn:light-dark(#c1121f,#ff6b6b);--upbg:light-dark(#e7f4eb,#14301d);--dnbg:light-dark(#fbe9ea,#3a1719);--warn:light-dark(#fff4e5,#3a2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.fig-n{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;margin:0}
+h1{font-size:clamp(28px,4vw,44px);text-wrap:balance}h2{font-size:24px;margin-bottom:12px}h3{font-size:18px}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.sub{color:var(--mute);margin:8px 0 0;max-width:70ch}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;font-weight:500}
+.btn.p{background:var(--pr);color:#fff;border-color:var(--pr)}.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,.tile:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+select,input[type=text],input[type=number],input[type=password]{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:20px 0 4px}
+.ctl label{font-size:14px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg button{min-height:44px;border:0;background:var(--bg);color:var(--ink);padding:0 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.warn{background:var(--warn);border-radius:10px;padding:14px 16px;margin-top:20px}
+.warn b{font-weight:600}.warn ul{margin:6px 0 0;padding-left:20px}.warn details{margin-top:6px;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}.kpi .fig-n{font-size:32px}.kpi span{display:block;font-size:14px;color:var(--mute)}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.mv{display:grid;grid-template-columns:minmax(0,1fr) 120px 64px;gap:4px 10px;align-items:center;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
+.mv .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mv .n small{display:block;color:var(--mute)}
+.bar{height:10px;border-radius:2px}.up{color:var(--up)}.dn{color:var(--dn)}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:var(--bg);text-align:left;color:var(--ink);font:inherit}
+.tile:hover{border-color:var(--ink)}.tile h3{font-size:17px;margin-bottom:4px}.tile .meta{font-size:13px;color:var(--mute)}
+.tile .ch{display:flex;gap:10px;margin-top:8px;font-size:14px;font-weight:600}.tile.carry{background:var(--soft)}
+.tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--soft);color:var(--mute);font-weight:500}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{text-align:left;font-weight:600;font-size:13px;color:var(--mute)}th.num{text-align:right}
+td.cu{background:var(--upbg);color:var(--up);font-weight:600}td.cd{background:var(--dnbg);color:var(--dn);font-weight:600}td.car{color:var(--mute);font-style:italic}
+.scroll{overflow-x:auto}.back{margin-bottom:12px}
+.hide{display:none!important}
+dialog{border:1px solid var(--line);border-radius:12px;max-width:min(920px,94vw);width:100%;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}.dlg{padding:20px}.dlg h2{font-size:22px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:22px;text-align:center;margin:12px 0}
+textarea{width:100%;min-height:110px;font:14px/1.4 Inter,sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
+.msg{font-size:14px;color:var(--mute);margin:8px 0}.err{color:var(--dn)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.mail{border-bottom:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.mail small{color:var(--mute);display:block}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.mv{grid-template-columns:minmax(0,1fr) 70px 58px}}
+@media(prefers-reduced-motion:no-preference){.bar{transition:width .4s ease}}
+
+.who{font-size:13px;color:var(--mute);display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-bottom:6px}
+.who a{color:var(--pr)}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--dn);color:#fff;font-size:12px;margin-left:6px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.card .src{font-size:13px;color:var(--mute)}
+.card input.n{width:84px;text-align:right;min-height:36px}
+.card select.m{max-width:320px;min-height:36px}
+.card .w{background:var(--warn);border-radius:8px;padding:8px 10px;font-size:14px;margin:8px 0}
+#gate{max-width:520px;margin:12vh auto;text-align:center}
+</style></head><body>
+<div id="gate" class="band hide"><h1>Brokerage rate tracker</h1><p class="sub" style="margin:12px auto 24px">MoneyKonnect internal tool. Sign in with your @moneykonnect.in Google account.</p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/login">Sign in with Google</a></div>
+<div id="app" class="hide">
+<header class="band" style="padding-bottom:8px">
+  <div class="who" id="who"></div>
+  <div class="top">
+  <div><h1 id="finding">Brokerage rate tracker</h1><p class="sub" id="subline">Loading data…</p></div>
+  <div class="acts"><button class="btn p" id="bSync">Sync from Gmail</button><button class="btn" id="bRev">Review<span class="badge hide" id="nPend"></span></button><button class="btn" id="bUp">Upload PDF</button><button class="btn" id="bMan">Enter by hand</button><button class="btn" id="bXl">Export Excel</button></div>
+  </div>
+</header>
+<main>
+<section class="band" id="home" style="padding-top:0">
+  <div id="overdue"></div>
+  <div class="ctl">
+    <label>Month <select id="selM"></select></label><label>compared with <select id="selP"></select></label>
+    <div class="seg" role="group" aria-label="Trail year"><button id="y1" aria-pressed="true">1st year trail</button><button id="y2" aria-pressed="false">2nd year trail</button></div>
+    <label>Search scheme <input type="text" id="q" placeholder="e.g. small cap" autocomplete="off"></label>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div id="searchRes"></div>
+  <div class="board" id="board"></div>
+  <h2 style="margin-top:32px">All AMCs</h2>
+  <p class="note">Grey tile = no new structure this month, rates carried forward. Click an AMC for every scheme.</p>
+  <div class="tiles" id="tiles"></div>
+</section>
+<section class="band hide" id="detail"></section>
+</main>
+</div>
+<dialog id="dUp"><div class="dlg">
+  <h2>Upload a structure PDF</h2>
+  <p class="msg">For files that did not come by mail. The free reader extracts the rates and you check them before saving.</p>
+  <div class="drop"><input type="file" id="fPdf" accept="application/pdf"></div>
+  <div class="row"><input type="password" id="pw" placeholder="PDF password if needed (not saved)" autocomplete="off"></div>
+  <div class="row"><button class="btn p" id="bRead">Read PDF</button><button class="btn" id="bCancel">Close</button></div>
+  <div id="upMsg" class="msg" aria-live="polite"></div>
+</div></dialog>
+<dialog id="dMan"><div class="dlg">
+  <h2>Enter rates by hand</h2>
+  <p class="msg">Starts from the AMC's current rates; change what is different.</p>
+  <div class="row"><select id="manAmc"></select><button class="btn p" id="bManGo">Start</button><button class="btn" id="bManX">Close</button></div>
+</div></dialog>
+<dialog id="dRev"><div class="dlg">
+  <h2>Review new structures</h2>
+  <p class="msg" id="revMsg"></p>
+  <div id="revList"></div>
+  <div class="row"><button class="btn" id="bRevX">Close</button></div>
+</div></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ml=m=>MN[+m.slice(5)-1]+' '+m.slice(0,4);
+const addM=(m,k)=>{let y=+m.slice(0,4),n=+m.slice(5)-1+k;y+=Math.floor(n/12);n=((n%12)+12)%12;return y+'-'+String(n+1).padStart(2,'0')};
+const now=new Date();const curM=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+const fmt=(v,d=2)=>v==null||isNaN(v)?'':(+v).toFixed(d);
+const sgn=v=>v>0?'+':'';
+let BASE=null,EXTRA=[],PEND=[],ME=null,yi=0,M=null,P=null,AUM=10000000,G={};
+const EXCL='Excluded by your choice: LIC MF, Samco, Unifi, Bajaj Finserv, Carnelian; no SIF, GIFT City, PMS or AIF.';
+
+function snapsOf(code){
+  const a=BASE.amcs[code];const ex=EXTRA.filter(e=>e.amc===code).sort((x,y)=>(x.addedAt||0)-(y.addedAt||0));
+  return [...a.snaps.map(s=>({...s,ord:0})),...ex.map((e,i)=>({month:e.month,label:e.label,rates:e.rates,partial:e.partial,src:'synced',id:e.id,by:e.by,ord:1+i}))]
+    .sort((x,y)=>x.month.localeCompare(y.month)||x.ord-y.ord);
+}
+function months(){let mx='2026-04';for(const c in BASE.amcs)for(const s of snapsOf(c))if(s.month>mx)mx=s.month;if(curM>mx)mx=curM;const out=[];for(let m='2026-04';m<=mx;m=addM(m,1))out.push(m);return out}
+function buildGrid(code){
+  const by={};let eff=null;
+  for(const s of snapsOf(code)){eff=s.partial&&eff?{...eff,...s.rates}:{...s.rates};by[s.month]={rates:eff,label:s.label,actual:true}}
+  const g={};let cur=null;for(const m of MS){if(by[m])cur=by[m];g[m]=by[m]||(cur?{rates:cur.rates,label:'carried from '+cur.label,actual:false}:null)}
+  return g;
+}
+function slab(){return AUM>20000000?2:AUM>=5000000?3:4}
+function val(code,r){if(!r)return null;if(code==='QUANT'){const v=r[slab()];return v==null?r[0]:v}return r[yi]}
+let MS=[];
+function rebuild(){MS=months();G={};for(const c in BASE.amcs)G[c]=buildGrid(c)}
+function changes(code,m,p){
+  const g=G[code],a=g[m],b=g[p];const out=[];if(!a||!b)return out;
+  for(const s in a.rates){if(!(s in b.rates))continue;const n=val(code,a.rates[s]),o=val(code,b.rates[s]);if(n==null||o==null)continue;out.push({s,o,n,d:+(n-o).toFixed(4),pc:o?(n-o)/o:null})}
+  return out;
+}
+function overdue(){
+  const now_=[],past=[];const day=now.getDate();
+  for(const c in BASE.amcs){const a=BASE.amcs[c],ss=snapsOf(c);const has=m=>ss.some(s=>s.month===m);
+    if(a.freq==='monthly'){if(day>7&&!has(curM))now_.push([a.name,ml(curM)+' structure not received (due by 7th)']);
+      const miss=MS.filter(m=>m<curM&&!has(m));if(miss.length)past.push([a.name,'no structure for '+miss.map(ml).join(', ')])}
+    else if(a.freq==='quarterly'){const qs=m=>addM(m,-((+m.slice(5)-1)%3));const q=qs(curM);
+      if((curM>q||day>15)&&!ss.some(s=>s.month>=q&&s.month<=curM))now_.push([a.name,'quarter from '+ml(q)+' not received (due by 15th of its first month)']);
+      const miss=[];for(let m='2026-04';m<q;m=addM(m,3))if(!ss.some(s=>s.month>=m&&s.month<=addM(m,2)))miss.push(ml(m).slice(0,3)+'–'+ml(addM(m,2)));if(miss.length)past.push([a.name,'no structure for quarter '+miss.join(', ')])}}
+  const el=$('overdue');if(!now_.length&&!past.length){el.innerHTML='';return}
+  el.innerHTML=`<div class="warn"><b>${now_.length} structure${now_.length==1?'':'s'} overdue now</b>${now_.length?'<ul>'+now_.map(x=>`<li><b>${esc(x[0])}</b>: ${esc(x[1])}</li>`).join('')+'</ul>':''}
+  ${past.length?`<details><summary>${past.length} AMCs missed an earlier structure (rates carried forward)</summary><ul>${past.map(x=>`<li>${esc(x[0])}: ${esc(x[1])}</li>`).join('')}</ul></details>`:''}</div>`;
+}
+function fillSel(){
+  const opts=MS.map(m=>`<option value="${m}">${ml(m)}</option>`).join('');
+  $('selM').innerHTML=opts;$('selP').innerHTML=opts;
+  if(!M||!MS.includes(M)){let last=MS[0];for(const m of MS)if(m<=curM&&Object.keys(G).some(c=>G[c][m]&&G[c][m].actual))last=m;M=last}
+  if(!P||P>=M)P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selM').value=M;$('selP').value=P;
+}
+function home(){
+  const rows=[];let up=0,dn=0,amcCh=0;const tiles=[];
+  for(const c of Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name))){
+    const a=BASE.amcs[c],g=G[c][M];const ch=changes(c,M,P).filter(x=>x.d!==0);
+    const u=ch.filter(x=>x.d>0).length,d=ch.filter(x=>x.d<0).length;up+=u;dn+=d;if(ch.length)amcCh++;
+    ch.forEach(x=>rows.push({...x,c,amc:a.name}));
+    const avg=ch.length?ch.reduce((t,x)=>t+x.d,0)/ch.length:0;
+    tiles.push(`<button class="tile${g&&!g.actual?' carry':''}" data-c="${c}"><h3>${esc(a.name)}</h3><div class="meta">${g?esc(g.label):'no structure yet'} · <span class="tag">${a.freq}</span></div>
+    <div class="ch">${u?`<span class="up">▲ ${u}</span>`:''}${d?`<span class="dn">▼ ${d}</span>`:''}${!u&&!d?'<span class="note" style="font-weight:400">No change</span>':`<span class="${avg>0?'up':'dn'}">${sgn(avg)}${fmt(avg)} pp avg</span>`}</div></button>`);
+  }
+  $('tiles').innerHTML=tiles.join('');
+  const yr=yi?'2nd year':'1st year';
+  $('finding').textContent=amcCh?`${ml(M)}: ${amcCh} AMC${amcCh>1?'s':''} changed rates, ${up} scheme${up==1?'':'s'} up, ${dn} down`:`${ml(M)}: no rate changes vs ${ml(P)}`;
+  $('subline').textContent=`${yr} trail, base rates excluding GST, vs ${ml(P)}. quant uses the AUM slab set on its page. ${EXCL}`;
+  const tot=Object.keys(BASE.amcs).length;
+  const fresh=Object.keys(G).filter(c=>G[c][M]&&G[c][M].actual).length;
+  $('kpis').innerHTML=[[amcCh,'AMCs changed rates'],[up,'schemes up'],[dn,'schemes down'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M)]].map(k=>`<div class="kpi"><div class="fig-n">${esc(k[0])}</div><span>${esc(k[1])}</span></div>`).join('');
+  const top=(arr,cls)=>{const mx=Math.max(...arr.map(x=>Math.abs(x.d)),0.01);return arr.slice(0,10).map(x=>`<div class="mv"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><div class="bar" style="width:${Math.max(4,Math.abs(x.d)/mx*100)}%;background:var(--${cls})"></div><div class="num ${cls}">${sgn(x.d)}${fmt(x.d)}<br><small>${x.pc==null?'':sgn(x.pc)+(x.pc*100).toFixed(1)+'%'}</small></div></div>`).join('')||'<p class="note">None this month.</p>'};
+  const ups=rows.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),dns=rows.filter(x=>x.d<0).sort((a,b)=>a.d-b.d);
+  $('board').innerHTML=`<div><h2>Biggest increases</h2>${top(ups,'up')}</div><div><h2>Biggest cuts</h2>${top(dns,'dn')}</div>`;
+  search();
+}
+function spark(c,s){
+  const pts=MS.map(m=>{const g=G[c][m];return g&&g.rates[s]?val(c,g.rates[s]):null});const v=pts.filter(x=>x!=null);if(v.length<2)return '';
+  const lo=Math.min(...v),hi=Math.max(...v),W=96,H=24,sx=W/(MS.length-1);
+  const d=pts.map((p,i)=>p==null?null:`${(i*sx).toFixed(1)},${(hi===lo?H/2:H-2-(p-lo)/(hi-lo)*(H-4)).toFixed(1)}`).filter(Boolean).join(' ');
+  return `<svg width="${W}" height="${H}" aria-hidden="true"><polyline points="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+}
+function detail(c){
+  const a=BASE.amcs[c];if(!a)return;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
+  const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
+  const ms=MS.filter(m=>g[m]);
+  const head=ms.map((m,i)=>`<th class="num">${ml(m).replace(' 20',' ')}${g[m].actual?'':'*'}</th>${i?'<th class="num">chg pp</th><th class="num">chg %</th>':''}`).join('');
+  const body=ks.map(s=>`<tr><td>${esc(s)}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>${ms.map((m,i)=>{const r=g[m].rates[s];const v=val(c,r);let h=`<td class="num${g[m].actual?'':' car'}">${fmt(v)}</td>`;
+    if(i){const pr=g[ms[i-1]].rates[s];const o=val(c,pr);if(v==null||o==null)h+='<td></td><td></td>';else{const d=+(v-o).toFixed(4),pc=o?d/o:null;const cl=d>0?'cu':d<0?'cd':'';h+=`<td class="num ${cl}">${d?sgn(d)+fmt(d):'0'}</td><td class="num ${cl}">${pc==null?'':(d?sgn(pc)+(pc*100).toFixed(2)+'%':'0%')}</td>`}}return h}).join('')}</tr>`).join('');
+  const src=snapsOf(c).map(s=>`${ml(s.month)}: ${s.label}${s.src==='synced'?' (added by '+(s.by||'')+')':''}`).join(' · ');
+  el.innerHTML=`<button class="btn back" id="bBack">← All AMCs</button><h1>${esc(a.name)}</h1><p class="sub">${a.freq==='monthly'?'Sends a structure every month':a.freq==='revised'?'Revises when it changes (until further notice)':'Sends a structure every quarter'}. * = no new structure that month, rate carried forward. Structures used: ${esc(src)}</p>
+  <div class="ctl">${c==='QUANT'?`<label>Your AUM with quant (₹) <input type="number" id="aum" value="${AUM}" step="100000" min="0"></label><span class="tag" id="slabT"></span>`:`<div class="seg" role="group" aria-label="Trail year"><button data-y="0" aria-pressed="${yi==0}">1st year trail</button><button data-y="1" aria-pressed="${yi==1}">2nd year trail</button></div>`}</div>
+  <div class="scroll"><table><thead><tr><th>Scheme</th><th>Trend</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  const syn=snapsOf(c).filter(s=>s.src==='synced');
+  if(syn.length)el.insertAdjacentHTML('beforeend',`<h3 style="margin-top:24px">Structures added through Sync / upload</h3>${syn.map(s=>`<div class="row"><span>${esc(ml(s.month))}: ${esc(s.label)} · by ${esc(s.by||'')}</span><button class="btn" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}`);
+  el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Click again to remove';return}await post('/api/remove',{id:b.dataset.rm});await load()});
+  $('bBack').onclick=()=>{location.hash=''};
+  if(c==='QUANT'){const t=()=>{$('slabT').textContent='Slab: '+['','','Base Plus (above ₹2 Cr)','Base (₹50 L–2 Cr)','Open (below ₹50 L)'][slab()]};t();$('aum').onchange=e=>{AUM=+e.target.value||0;try{localStorage.setItem('bkg_aum',AUM)}catch(_){};detail(c)}}
+  el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{yi=+b.dataset.y;syncY();detail(c)});
+  window.scrollTo(0,0);
+}
+function search(){
+  const q=$('q').value.trim().toLowerCase();const el=$('searchRes');if(q.length<3){el.innerHTML='';return}
+  const rs=[];for(const c in BASE.amcs){const g=G[c][M];if(!g)continue;const pg=G[c][P];for(const s in g.rates)if(s.toLowerCase().includes(q)){const n=val(c,g.rates[s]),o=pg&&pg.rates[s]?val(c,pg.rates[s]):null;rs.push({amc:BASE.amcs[c].name,s,n,o,d:o==null||n==null?null:+(n-o).toFixed(4)})}}
+  rs.sort((a,b)=>(b.n||0)-(a.n||0));
+  el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
+}
+function syncY(){$('y1').setAttribute('aria-pressed',yi==0);$('y2').setAttribute('aria-pressed',yi==1)}
+function route(){const h=location.hash.slice(1);if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
+function render(){rebuild();fillSel();overdue();route()}
+
+$('selM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selP').value=P;route()};
+$('selP').onchange=e=>{P=e.target.value;route()};
+$('y1').onclick=()=>{yi=0;syncY();route()};$('y2').onclick=()=>{yi=1;syncY();route()};
+$('q').oninput=search;
+$('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='amc-'+t.dataset.c.toLowerCase()};
+window.addEventListener('hashchange',route);
+try{AUM=+(localStorage.getItem('bkg_aum')||AUM)}catch(_){}
+
+
+async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));return j}
+function who(){const g=ME.gmail?`<span>Gmail: ${esc(ME.gmailAccount)} connected</span>`:(ME.email===ME.gmailAccount?`<a href="/api/login?gmail=1">Connect Gmail (read-only) for Sync</a>`:`<span>Sync needs ${esc(ME.gmailAccount)} to sign in once and connect Gmail</span>`);
+  $('who').innerHTML=`<span>${esc(ME.email)}</span>${g}${ME.lastSync?`<span>Last sync ${esc(new Date(ME.lastSync*1000).toLocaleString())}</span>`:''}<a href="/api/logout">Sign out</a>`;
+  const n=$('nPend');n.textContent=PEND.length;n.classList.toggle('hide',!PEND.length)}
+async function load(){const r=await fetch('/api/data');if(r.status===401){$('gate').classList.remove('hide');$('app').classList.add('hide');return}const d=await r.json();BASE=d.baseline;EXTRA=d.extra||[];PEND=d.pending||[];render();who()}
+
+/* ---------- Excel export ---------- */
+$('bXl').onclick=()=>{
+  if(!window.XLSX){$('bXl').textContent='Export library did not load';return}
+  const wb=XLSX.utils.book_new();const names=Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name));
+  const keep=yi;const chg=[['AMC','Scheme','Month','vs','1st yr prev','1st yr new','1st yr chg pp','1st yr chg %','2nd yr prev','2nd yr new','2nd yr chg pp','2nd yr chg %','Source']];
+  for(const c of names){const g=G[c];for(let i=1;i<MS.length;i++){const m=MS[i],p=MS[i-1];if(!g[m]||!g[p]||!g[m].actual)continue;
+    for(const s in g[m].rates){const a=g[m].rates[s],b=g[p].rates[s];if(!b)continue;yi=0;const n1=val(c,a),o1=val(c,b);yi=1;const n2=c==='QUANT'?n1:val(c,a),o2=c==='QUANT'?o1:val(c,b);
+      if(n1===o1&&n2===o2)continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),o1,n1,+(n1-o1).toFixed(4),o1?+((n1-o1)/o1).toFixed(4):'',o2,n2,+(n2-o2).toFixed(4),o2?+((n2-o2)/o2).toFixed(4):'',g[m].label])}}}
+  const sum=[['AMC','Frequency','Structures used']];for(const c of names)sum.push([BASE.amcs[c].name,BASE.amcs[c].freq,snapsOf(c).map(s=>ml(s.month)+': '+s.label).join('; ')]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(chg),'Changes only');
+  for(const c of names){const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
+    const ys=c==='QUANT'?[0]:[0,1];const hd=['Scheme'];for(const y of ys)MS.forEach((m,i)=>{hd.push((y?'2nd':'1st')+' yr '+ml(m)+(g[m]&&!g[m].actual?' (carried)':''));if(i)hd.push('chg pp','chg %')});
+    const rows=[hd];for(const s of ks){const r=[s];for(const y of ys){yi=y;MS.forEach((m,i)=>{const v=g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null;r.push(v);if(i){const o=g[MS[i-1]]&&g[MS[i-1]].rates[s]?val(c,g[MS[i-1]].rates[s]):null;r.push(v==null||o==null?'':+(v-o).toFixed(4),v==null||o==null||!o?'':+((v-o)/o).toFixed(4))}})}rows.push(r)}
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),BASE.amcs[c].name.slice(0,31))}
+  yi=keep;const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='AMC_brokerage_MoM_'+curM+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+};
+
+/* ---------- Sync, upload, manual entry, review ---------- */
+$('bSync').onclick=async()=>{
+  const b=$('bSync');if(!ME.gmail){$('revMsg').textContent=ME.email===ME.gmailAccount?'Connect Gmail first (link at the top right).':'Sync needs '+ME.gmailAccount+' to sign in once and click "Connect Gmail".';$('revList').innerHTML='';$('dRev').showModal();return}
+  b.disabled=true;let added=0,ign=[];
+  try{for(let i=0;i<20;i++){b.textContent='Syncing…'+(added?` ${added} found`:'');const r=await post('/api/sync',{});added+=r.added;ign=ign.concat(r.ignored||[]);if(!r.more)break}
+    await load();openReview(added?`${added} new structure file${added>1?'s':''} read from Gmail. Check and save each one.`:'No new structure emails in the BKG STRUCTURE label.'+(ign.length?` Skipped ${ign.length} non-structure email(s).`:''));
+  }catch(e){openReview('Sync failed: '+e.message)}finally{b.disabled=false;b.textContent='Sync from Gmail'}
+};
+$('bRev').onclick=()=>openReview(PEND.length?'':'Nothing waiting for review.');$('bRevX').onclick=()=>$('dRev').close();
+$('bUp').onclick=()=>{$('upMsg').textContent='';$('dUp').showModal()};$('bCancel').onclick=()=>$('dUp').close();
+$('bRead').onclick=async()=>{const f=$('fPdf').files[0],m=$('upMsg');if(!f){m.textContent='Choose a PDF first.';return}m.textContent='Reading…';
+  const fd=new FormData();fd.append('file',f);fd.append('password',$('pw').value);
+  const r=await fetch('/api/upload',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));if(!r.ok){m.className='msg err';m.textContent=j.error||'Could not read';return}
+  $('pw').value='';$('dUp').close();await load();openReview('Check the rates read from '+f.name+', then save.')};
+$('bMan').onclick=()=>{$('manAmc').innerHTML=Object.keys(BASE.amcs).sort((a,b)=>BASE.amcs[a].name.localeCompare(BASE.amcs[b].name)).map(c=>`<option value="${c}">${esc(BASE.amcs[c].name)}</option>`).join('');$('dMan').showModal()};
+$('bManX').onclick=()=>$('dMan').close();
+$('bManGo').onclick=async()=>{const pv=await post('/api/blank',{amc:$('manAmc').value});const c=pv.amc;const last=MS.slice().reverse().find(m=>G[c][m]);
+  if(last){pv.rows=Object.entries(G[c][last].rates).map(([n,r])=>({name:n,match:n,y1:r[0],y2:r[1],bp:r[2],b:r[3],o:r[4]}))}
+  PEND=PEND.filter(p=>p.id!==pv.id).concat([pv]);$('dMan').close();openReview('Change the rates that are different, set the month, then save.')};
+
+function amcOpts(sel){return '<option value="">Choose AMC…</option>'+Object.keys(BASE.amcs).sort((a,b)=>BASE.amcs[a].name.localeCompare(BASE.amcs[b].name)).map(c=>`<option value="${c}" ${c===sel?'selected':''}>${esc(BASE.amcs[c].name)}</option>`).join('')}
+function namesOf(c){const ks=[];if(!c||!G[c])return ks;for(const m of MS)if(G[c][m])for(const s in G[c][m].rates)if(!ks.includes(s))ks.push(s);return ks}
+function rowHtml(p,r,i){const q=p.amc==='QUANT';const ks=namesOf(p.amc);
+  return `<tr data-i="${i}"><td><input type="text" class="nm" value="${esc(r.name)}" style="min-height:36px;width:100%"></td><td><select class="m"><option value="">New scheme (use name as typed)</option>${ks.map(k=>`<option ${r.match===k?'selected':''}>${esc(k)}</option>`).join('')}</select></td>
+  <td><input class="n y1" type="number" step="0.0001" value="${r.y1??''}"></td><td><input class="n y2" type="number" step="0.0001" value="${r.y2??''}"></td>${q?`<td><input class="n bp" type="number" step="0.0001" value="${r.bp??''}"></td><td><input class="n o" type="number" step="0.0001" value="${r.o??''}"></td>`:''}<td><button class="btn del" title="Remove row">✕</button></td></tr>`}
+function cardHtml(p){const s=p.source||{};const q=p.amc==='QUANT';
+  return `<div class="card" data-id="${esc(p.id)}"><div class="src">${esc(s.subject||'')}${s.file?' · '+esc(s.file):''}${s.date?' · '+esc(s.date):''}${s.from?' · '+esc(s.from):''}</div>
+  ${(p.warnings||[]).map(w=>`<div class="w">${esc(w)}</div>`).join('')}
+  <div class="row"><select class="amc">${amcOpts(p.amc)}</select><label class="note">Starts from month <input type="month" class="mon" value="${esc(p.month||'')}"></label><label class="note">Label <input type="text" class="lab" value="${esc(p.label||'')}" placeholder="e.g. Jan-Mar 27"></label><label class="note"><input type="checkbox" class="par" ${p.partial?'checked':''}> Partial revision (only these schemes change)</label></div>
+  <div class="scroll"><table><thead><tr><th>Scheme</th><th>Same as existing scheme</th><th class="num">1st yr %</th><th class="num">2nd yr %</th>${q?'<th class="num">Base Plus</th><th class="num">Open</th>':''}<th></th></tr></thead><tbody>${(p.rows||[]).map((r,i)=>rowHtml(p,r,i)).join('')}</tbody></table></div>
+  <div class="row"><button class="btn add">+ Add row</button><span class="note">${(p.rows||[]).length} schemes read. Base rates excluding GST.</span></div>
+  <div class="row"><button class="btn p save">Save structure</button><button class="btn skip">Skip (not a structure)</button><span class="msg cm"></span></div></div>`}
+function openReview(msg){$('revMsg').textContent=msg||(PEND.length+' waiting for review.');$('revList').innerHTML=PEND.map(cardHtml).join('');if(!$('dRev').open)$('dRev').showModal()}
+$('revList').addEventListener('click',async e=>{const card=e.target.closest('.card');if(!card)return;const id=card.dataset.id;const p=PEND.find(x=>x.id===id);
+  if(e.target.closest('.del')){e.target.closest('tr').remove();return}
+  if(e.target.closest('.add')){const tb=card.querySelector('tbody');tb.insertAdjacentHTML('beforeend',rowHtml({...p,amc:card.querySelector('.amc').value},{name:'',match:null},tb.rows.length));return}
+  const cm=card.querySelector('.cm');
+  if(e.target.closest('.skip')){await post('/api/skip',{id});PEND=PEND.filter(x=>x.id!==id);card.remove();who();return}
+  if(e.target.closest('.save')){const amc=card.querySelector('.amc').value,month=card.querySelector('.mon').value;const rates={};let bad=0;
+    card.querySelectorAll('tbody tr').forEach(tr=>{const nm=tr.querySelector('.m').value||tr.querySelector('.nm').value.trim();const y1=parseFloat(tr.querySelector('.y1').value),y2v=tr.querySelector('.y2').value;const y2=y2v===''?y1:parseFloat(y2v);
+      if(!nm)return;if(isNaN(y1)){bad++;return}const v=[y1,y2];if(amc==='QUANT'){const bp=parseFloat(tr.querySelector('.bp')?.value),o=parseFloat(tr.querySelector('.o')?.value);v.push(isNaN(bp)?null:bp,y1,isNaN(o)?null:o)}rates[nm]=v});
+    if(!amc||!/^\d{4}-\d\d$/.test(month)){cm.className='msg err cm';cm.textContent='Choose the AMC and the start month.';return}
+    if(!Object.keys(rates).length){cm.className='msg err cm';cm.textContent='No rates to save.';return}
+    try{await post('/api/save',{id,amc,month,label:card.querySelector('.lab').value.trim()||ml(month),partial:card.querySelector('.par').checked,rates,source:p&&p.source});
+      card.remove();await load();$('revMsg').textContent='Saved '+BASE.amcs[amc].name+' '+ml(month)+(bad?` (${bad} row(s) without a 1st-year rate were left out)`:'')+'.'+(PEND.length?` ${PEND.length} left.`:'')}catch(err){cm.className='msg err cm';cm.textContent=err.message}}
+});
+$('revList').addEventListener('change',e=>{if(e.target.classList.contains('amc')){const card=e.target.closest('.card');const p=PEND.find(x=>x.id===card.dataset.id);if(p){p.amc=e.target.value;card.outerHTML=cardHtml(p)}}});
+
+fetch('/api/me').then(r=>{if(r.status===401){$('gate').classList.remove('hide');return null}return r.json()}).then(m=>{if(!m)return;ME=m;$('app').classList.remove('hide');load()}).catch(()=>{$('gate').classList.remove('hide')});
+}
+</script>
+</body></html>

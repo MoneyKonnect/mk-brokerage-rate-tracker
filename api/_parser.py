@@ -1,0 +1,199 @@
+"""Free, code-based readers for AMC brokerage structure PDFs (no AI).
+Each AMC has a brand pattern and the positions of the 1st-year and 2nd-year
+base (excl. GST) trail columns among the numbers that follow the scheme name.
+If an AMC changes its layout, adjust its entry in CFG."""
+import io, re
+import pdfplumber
+
+# AMC code: (brand regex, y1 index, y2 index, scale)  -- scale 0.01 converts bps to %
+CFG = {
+ 'SBI': (r'^SBI ', 0, 1, 1), 'HDFC': (r'^HDFC ', 0, 0, 1), 'ICICI': (r'^ICICI ', 0, 1, 1), 'KOTAK': (r'^Kotak ', 0, 1, 1),
+ 'ABSL': (r'^ADITYA BIRLA', 1, 2, 1), 'AXIS': (r'^Axis ', 0, 1, 1), 'DSP': (r'^DSP ', 0, 0, 1), 'TATA': (r'^Tata ', 0, 0, 1),
+ 'UTI': (r'^UTI ', 0, 3, 1), 'HSBC': (r'^HSBC ', 0, 1, 1), 'FRANKLIN': (r'(FRANKLIN|TEMPLETON)', 0, 3, 1), 'MIRAE': (r'^Mirae ', 1, 2, 1),
+ 'EDEL': (r'^Edelweiss ', 0, 3, 1), 'INVESCO': (r'^Invesco ', 0, 0, 1), 'CANARA': (r'^Canara ', 1, 1, 1), 'SUNDARAM': (r'^Sundaram ', 0, 0, 1),
+ 'MAHINDRA': (r'^Mahindra ', 0, 0, 1), 'BBNP': (r'^Baroda ', 1, 1, 1), 'PGIM': (r'^PGIM ', 1, 1, 1), 'UNION': (r'^Union ', 0, 0, 1),
+ 'BOI': (r'^Bank of India', 0, 0, 1), 'JM': (r'^JM ', 0, 0, 1), 'WHITEOAK': (r'W+HITE ?OAK', 0, 1, 1), '360ONE': (r'^360 ONE', 0, 0, 1),
+ 'ITI': (r'^ITI ', 0, 3, 1), 'BANDHAN': (r'^Bandhan ', 0, 1, 1), 'MOTILAL': (r'^Motilal ', 0, 1, 0.01), 'NIPPON': (r'^NIPPON ', 0, 1, 1),
+ 'ABAKKUS': (r'^Abakkus ', 1, 1, 1), 'QUANT': (r'^quant ', None, None, 1), 'PPFAS': (r'^Parag Parikh', 0, 0, 1),
+}
+SKIP = re.compile(r'structure|limited|asset management|mutual fund\b', re.I)
+
+
+def tonum(c):
+    c = c.replace(' ', '').replace('%', '')
+    if re.fullmatch(r'\d*\.?\d+', c):
+        return float(c)
+    return None
+
+
+def clean(n):
+    n = re.sub(r'^\d+\)\s*', '', n); n = re.sub(r'\s*\([A-Z]{2,8}\)', '', n); n = re.sub(r'[#*$^@]+', '', n)
+    return re.sub(r'\s+', ' ', n).strip()
+
+
+def open_pdf(data, passwords):
+    last = None
+    for pw in [None] + [p for p in passwords if p]:
+        try:
+            pdf = pdfplumber.open(io.BytesIO(data), password=pw) if pw else pdfplumber.open(io.BytesIO(data))
+            pdf.pages[0].extract_text()
+            return pdf
+        except Exception as e:  # wrong password or damaged file
+            last = e
+    raise ValueError('locked' if 'password' in str(last).lower() or 'PDFPassword' in type(last).__name__ else 'unreadable')
+
+
+def table_rows(pdf):
+    out = []
+    for p in pdf.pages:
+        for t in p.extract_tables():
+            for r in t:
+                out.append([(c or '').replace('\n', ' ').strip() for c in r])
+    return out
+
+
+def text_rows(text):
+    return [re.split(r'\s{2,}', l.strip()) for l in text.split('\n')]
+
+
+GLUE = re.compile(r'^(.*?[A-Za-z)\]])\s+((?:\d+\s+)?(?:(?:\d*\.\d+|\d+%)%?\s*)+)$')
+
+
+def unglue(r):
+    out = []
+    for c in r:
+        m = GLUE.match(c) if c else None
+        if m and len(m.group(1)) > 6:
+            out.append(m.group(1)); out.extend(m.group(2).split())
+        else:
+            out.append(c)
+    return out
+
+
+def parse_rows(rows, amc):
+    brand, i1, i2, sc = CFG[amc]
+    res = {}
+    for r in rows:
+        r = unglue(r)
+        for k, c in enumerate(r):
+            if re.search(brand, c, re.I) and len(c) < 140 and not SKIP.search(c):
+                nums = [v for v in (tonum(x) for x in r[k + 1:]) if v is not None]
+                if not nums:
+                    break
+                name = clean(c)
+                if amc == 'QUANT':
+                    bp, b, o = nums[-3:] if len(nums) >= 3 else (nums[-1],) * 3
+                    res.setdefault(name, {'y1': b, 'y2': b, 'bp': bp, 'b': b, 'o': o})
+                else:
+                    y1 = nums[min(i1, len(nums) - 1)]; y2 = nums[min(i2, len(nums) - 1)]
+                    res.setdefault(name, {'y1': round(y1 * sc, 4), 'y2': round(y2 * sc, 4)})
+                break
+    return res
+
+
+def pdfium_rows(data, passwords):
+    import pypdfium2 as pdfium
+    for pw in [None] + [p for p in passwords if p]:
+        try:
+            d = pdfium.PdfDocument(data, password=pw)
+            break
+        except Exception:
+            d = None
+    if d is None:
+        return []
+    rows = []
+    for i in range(len(d)):
+        for line in d[i].get_textpage().get_text_bounded().replace('\r', '').split('\n'):
+            rows.append(unglue([line.strip()]))
+    return rows
+
+
+def detect_amc(rows):
+    best, n = None, 0
+    for amc, (brand, *_r) in CFG.items():
+        hits = sum(1 for r in rows for c in r[:3] if re.search(brand, c, re.I) and len(c) < 140)
+        if hits > n:
+            best, n = amc, hits
+    return best if n >= 2 else None
+
+
+MONS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+MR = r'(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?'
+
+
+def _dates(head):
+    pats = [r'(\d{1,2})(?:st|nd|rd|th)?[\s\-]+' + MR + r"[\s,\-'#]*(20\d\d|\d\d)(?!\d{3})",
+            MR + r'\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(20\d\d)',
+            MR + r"[\s,\-'#]*(20\d\d|\d\d)(?!\d{3})"]
+    found = []
+    for pi, p in enumerate(pats):
+        for m in re.finditer(p, head):
+            g = m.groups()
+            mon, y = (g[1], g[2]) if pi == 0 else (g[0], g[2] if pi == 1 else g[1])
+            y = int(y) + (2000 if len(y) == 2 else 0)
+            if 2024 <= y <= 2035 and not any(abs(m.start() - f[0]) < 4 for f in found):
+                found.append((m.start(), m.end(), y, MONS.index(mon[:3]) + 1))
+    return sorted(found)
+
+
+def detect_month(text):
+    """Start month of the structure: first date of a 'X to Y' range, else a date after from/w.e.f/effective/period, else the first date."""
+    head = re.sub(r'\s+', ' ', text).lower().replace('\u2019', "'")[:2500]
+    m = re.search(r'\d{1,2}(?:st|nd|rd|th)?\s+' + MR + r'\s*(?:to|till|-|\u2013)\s*\d{1,2}(?:st|nd|rd|th)?\s+' + MR + r",?\s+(20\d\d)", head)
+    if m:
+        y, a, b = int(m.group(3)), MONS.index(m.group(1)[:3]) + 1, MONS.index(m.group(2)[:3]) + 1
+        if a > b:
+            y -= 1
+        span = (b - a) % 12
+        lab = f"{MONS[a-1].title()}-{MONS[b-1].title()} {str(y if b >= a else y + 1)[2:]}" if span == 2 else f"{MONS[a-1].title()}-{str(y)[2:]}"
+        return f'{y}-{a:02d}', lab
+    ds = _dates(head)
+    if not ds:
+        return None, None
+    pick = None
+    for a, b in zip(ds, ds[1:]):
+        if re.fullmatch(r"\s*(to|till|until|-|\u2013|\u2014|&)?\s*", head[a[1]:b[0]]) or re.fullmatch(r'\s*(to|till|until|-|\u2013)\s*(\d{1,2}(st|nd|rd|th)?\s*)?', head[a[1]:b[0]]):
+            pick = (a, b); break
+    if not pick:
+        for d in ds:
+            if re.search(r'(from|w\.?e\.?f\.?|effective|period|commencing|for)\s*[:\-]?\s*(the )?(\w+ )?$', head[max(0, d[0] - 30):d[0]]):
+                pick = (d, None); break
+    a, b = pick if pick else (ds[0], None)
+    y, mo = a[2], a[3]
+    month = f'{y}-{mo:02d}'
+    if b and (b[2] * 12 + b[3]) - (y * 12 + mo) == 2:
+        label = f"{MONS[mo-1].title()}-{MONS[b[3]-1].title()} {str(b[2])[2:]}"
+    else:
+        label = f"{MONS[mo-1].title()}-{str(y)[2:]}"
+    return month, label
+
+
+def parse_pdf(data, passwords=()):
+    pdf = open_pdf(data, passwords)
+    text = '\n'.join((p.extract_text(layout=True) or '') for p in pdf.pages)
+    rows = table_rows(pdf)
+    trows = text_rows(text)
+    frows = pdfium_rows(data, passwords)
+    amc = detect_amc(rows + trows + frows)
+    out = {'amc': amc, 'rates': {}, 'month': None, 'label': None}
+    out['month'], out['label'] = detect_month(text if len(text.strip()) > 200 else '\n'.join(' '.join(r) for r in frows))
+    if amc:
+        best = {}
+        for rs in (rows, trows, frows):
+            res = parse_rows(rs, amc)
+            if len(res) >= 3:
+                best = res; break
+            if len(res) > len(best):
+                best = res
+        out['rates'] = best
+    return out
+
+
+def parse_text(text):
+    """For structures sent in the email body (e.g. PPFAS)."""
+    trows = text_rows(text)
+    # tables in plain-text mail often use | or tabs
+    trows += [re.split(r'\s*\|\s*|\t+', l.strip()) for l in text.split('\n')]
+    amc = detect_amc(trows)
+    m, lab = detect_month(text)
+    return {'amc': amc, 'rates': parse_rows(trows, amc) if amc else {}, 'month': m, 'label': lab}
