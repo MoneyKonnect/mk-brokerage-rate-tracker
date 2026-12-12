@@ -91,6 +91,8 @@ def parse_rows(rows, amc):
                     if i2 == i1 + 1 and j + 2 < len(nums) and y1 and abs(y1 + nums[j + 1] - nums[j + 2]) <= 0.011 * max(1, nums[j + 2]) \
                             and abs(nums[j + 1] / y1 - 0.18) < 0.03:
                         y2 = y1   # Trail | GST | Total layout: the column after trail is GST, not 2nd year
+                    if sc == 1:   # a page number glued to a rate (9|0.89 read as 90.89): trail % is never 10+
+                        y1, y2 = (v % 10 if v >= 10 else v for v in (y1, y2))
                     res.setdefault(name, {'y1': round(y1 * sc, 4), 'y2': round(y2 * sc, 4)})
                 break
     return res
@@ -191,6 +193,39 @@ def parse_pdf(data, passwords=()):
             if len(res) > len(best):
                 best = res
         out['rates'] = best
+        if amc == 'ABSL':
+            for name, (y1, y2) in absl_latest_period(text).items():
+                k = next((n for n in best if n.upper()[:30] == name[:30]), None)
+                if k:
+                    best[k] = {'y1': y1, 'y2': y2}
+    return out
+
+
+_PER = re.compile(r'(\d\d)-(\w{3})-(20\d\d) to (\d\d)-(\w{3})-(20\d\d)\s+1 to MAX\s+([\d.\s]+)$')
+
+
+def absl_latest_period(text):
+    """ABSL lists some schemes with several investment-period rows (e.g. 01-22 Oct and 23 Oct-31 Dec).
+    For those, use the row that runs latest: rate for new money now. Lump-sum block sits above the name line."""
+    L = text.split('\n'); out = {}
+    key = lambda m: (int(m.group(6)), MONS.index(m.group(5).lower()[:3]), int(m.group(4)), int(m.group(3)), MONS.index(m.group(2).lower()[:3]), int(m.group(1)))
+    for i, l in enumerate(L):
+        m = re.search(r'(ADITYA BIRLA SUN LIFE .+?)\s*$', l)
+        if not m:
+            continue
+        name = re.sub(r'\s+\d\d-\w{3}-20\d\d.*$', '', re.sub(r'\s+', ' ', m.group(1))).strip().upper()
+        rows = [x for x in [_PER.search(l)] if x]
+        j = i - 1
+        while j >= 0 and L[j].strip() and 'ADITYA' not in L[j]:
+            x = _PER.search(L[j])
+            if x:
+                rows.append(x)
+            j -= 1
+        if len(rows) > 1:
+            best = max(rows, key=key)
+            n = [float(v) for v in best.group(7).split()]
+            if len(n) >= 3:
+                out[name] = (n[1], n[2])   # columns: B30, 1st yr, 2nd yr, ...
     return out
 
 
