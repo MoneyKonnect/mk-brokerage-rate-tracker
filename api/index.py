@@ -137,7 +137,7 @@ def sync():
                 pv = preview(f'{mid}_{i}', parsed, {**src, 'file': fn})
                 S.hset('pending', pv['id'], pv); added.append(pv['id'])
         else:
-            pv = preview(mid + '_t', P.parse_text(m['text']), {**src, 'file': '(email text)'})
+            pv = preview(mid + '_t', P.parse_text(m['text'], m.get('html', ''), m['subject']), {**src, 'file': '(email text)'})
             S.hset('pending', pv['id'], pv); added.append(pv['id'])
         S.hset('seen', mid, {'at': time.time()})
     more = len(ids) > PER_CALL

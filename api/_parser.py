@@ -2,7 +2,7 @@
 Each AMC has a brand pattern and the positions of the 1st-year and 2nd-year
 base (excl. GST) trail columns among the numbers that follow the scheme name.
 If an AMC changes its layout, adjust its entry in CFG."""
-import io, re
+import io, re, html as _html
 import pdfplumber
 
 # AMC code: (brand regex, y1 index, y2 index, scale)  -- scale 0.01 converts bps to %
@@ -15,6 +15,7 @@ CFG = {
  'BOI': (r'^Bank of India', 0, 0, 1), 'JM': (r'^JM ', 0, 0, 1), 'WHITEOAK': (r'W+HITE ?OAK', 0, 1, 1), '360ONE': (r'^360 ONE', 0, 0, 1),
  'ITI': (r'^ITI ', 0, 3, 1), 'BANDHAN': (r'^Bandhan ', 0, 1, 1), 'MOTILAL': (r'^Motilal ', 0, 1, 0.01), 'NIPPON': (r'^NIPPON ', 0, 1, 1),
  'ABAKKUS': (r'^Abakkus ', 1, 1, 1), 'QUANT': (r'^quant ', None, None, 1), 'PPFAS': (r'^Parag Parikh', 0, 0, 1),
+ 'HELIOS': (r'^Helios ', 0, 0, 1),
 }
 SKIP = re.compile(r'structure|limited|asset management|mutual fund\b', re.I)
 
@@ -131,7 +132,7 @@ def _dates(head):
             g = m.groups()
             mon, y = (g[1], g[2]) if pi == 0 else (g[0], g[2] if pi == 1 else g[1])
             y = int(y) + (2000 if len(y) == 2 else 0)
-            if 2024 <= y <= 2035 and not any(abs(m.start() - f[0]) < 4 for f in found):
+            if 2024 <= y <= 2035 and not any(f[0] <= m.start() < f[1] or abs(m.start() - f[0]) < 4 for f in found):
                 found.append((m.start(), m.end(), y, MONS.index(mon[:3]) + 1))
     return sorted(found)
 
@@ -189,11 +190,55 @@ def parse_pdf(data, passwords=()):
     return out
 
 
-def parse_text(text):
-    """For structures sent in the email body (e.g. PPFAS)."""
+def html_grids(h):
+    """Tables in an HTML mail body as grids, with colspan expanded so each value sits under its own header."""
+    grids = []
+    for tb in re.findall(r'<table.*?</table>', h or '', re.S | re.I):
+        g = []
+        for tr in re.findall(r'<tr.*?</tr>', tb, re.S | re.I):
+            row = []
+            for attrs, cell in re.findall(r'<t[dh]([^>]*)>(.*?)</t[dh]>', tr, re.S | re.I):
+                t = _html.unescape(re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', cell))).strip()
+                cs = re.search(r'colspan\s*=\s*"?(\d+)', attrs, re.I)
+                row += [t] * (int(cs.group(1)) if cs else 1)
+            g.append(row)
+        if g:
+            grids.append(g)
+    return grids
+
+
+def wide_table_rates(g, brand):
+    """Schemes across the top (e.g. Helios): find the 'Trail' header row, the value row under it, and the scheme
+    name above each column. Takes each scheme's first Trail column (the 'upto 3 years' / 1st-year rate)."""
+    hi = next((i for i, r in enumerate(g) if sum(1 for c in r if c.lower() == 'trail') >= 2), None)
+    if hi is None:
+        return {}
+    vi = next((i for i in range(hi + 1, len(g)) if sum(1 for c in g[i] if re.fullmatch(r'\d*\.\d+%?', c)) >= 2), None)
+    if vi is None:
+        return {}
+    out = {}
+    for col, c in enumerate(g[hi]):
+        if c.lower() != 'trail' or col >= len(g[vi]):
+            continue
+        name = next((g[r][col] for r in range(hi - 1, -1, -1) if col < len(g[r]) and re.search(brand, g[r][col], re.I)), None)
+        v = re.fullmatch(r'(\d*\.\d+)%?', g[vi][col])
+        if name and v and name not in out:
+            out[name] = {'y1': float(v.group(1)), 'y2': float(v.group(1))}
+    return out
+
+
+def parse_text(text, html='', subject=''):
+    """For structures sent in the email body (e.g. PPFAS, Helios)."""
     trows = text_rows(text)
     # tables in plain-text mail often use | or tabs
     trows += [re.split(r'\s*\|\s*|\t+', l.strip()) for l in text.split('\n')]
-    amc = detect_amc(trows)
-    m, lab = detect_month(text)
-    return {'amc': amc, 'rates': parse_rows(trows, amc) if amc else {}, 'month': m, 'label': lab}
+    grids = html_grids(html)
+    amc = detect_amc(trows + [c for g in grids for c in g])
+    m, lab = detect_month(subject + '\n' + text)
+    rates = parse_rows(trows, amc) if amc else {}
+    if amc:
+        for g in grids:
+            wide = wide_table_rates(g, CFG[amc][0].lstrip('^'))
+            if len(wide) > len(rates):
+                rates = wide
+    return {'amc': amc, 'rates': rates, 'month': m, 'label': lab}

@@ -29,8 +29,11 @@ def _walk(part, out):
         out['att'].append((part['filename'], part.get('mimeType', ''), part['body']['attachmentId']))
     elif part.get('mimeType') == 'text/plain' and part.get('body', {}).get('data'):
         out['text'] += base64.urlsafe_b64decode(part['body']['data']).decode('utf-8', 'ignore')
-    elif part.get('mimeType') == 'text/html' and part.get('body', {}).get('data') and not out['text']:
+    elif part.get('mimeType') == 'text/html' and part.get('body', {}).get('data'):
         html = base64.urlsafe_b64decode(part['body']['data']).decode('utf-8', 'ignore')
+        out['raw'] += html
+        if out['text']:
+            return
         html = re.sub(r'</(tr|p|div|br)>', '\n', html, flags=re.I)
         html = re.sub(r'</t[dh]>', '  ', html, flags=re.I)
         out['html'] += re.sub(r'<[^>]+>', '', html)
@@ -41,11 +44,11 @@ def _walk(part, out):
 def message(tok, mid):
     j = _get(tok, '/messages/' + mid, format='full')
     hdr = {h['name'].lower(): h['value'] for h in j['payload'].get('headers', [])}
-    out = {'att': [], 'text': '', 'html': ''}
+    out = {'att': [], 'text': '', 'html': '', 'raw': ''}
     _walk(j['payload'], out)
     return {'id': mid, 'subject': hdr.get('subject', ''), 'from': hdr.get('from', ''), 'date': hdr.get('date', ''),
             'internalDate': int(j.get('internalDate', 0)), 'attachments': out['att'],
-            'text': out['text'] or out['html']}
+            'text': out['text'] or out['html'], 'html': out['raw']}
 
 
 def attachment(tok, mid, att_id):
