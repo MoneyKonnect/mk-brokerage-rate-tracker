@@ -195,7 +195,9 @@ function spark(c,s){
   const d=pts.map((p,i)=>p==null?null:`${(i*sx).toFixed(1)},${(hi===lo?H/2:H-2-(p-lo)/(hi-lo)*(H-4)).toFixed(1)}`).filter(Boolean).join(' ');
   return `<svg width="${W}" height="${H}" aria-hidden="true"><polyline points="${d}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
 }
+let CUR=null;
 function detail(c){
+  const same=CUR===c;CUR=c;const keepY=window.scrollY,keepX=(document.querySelector('#detail .scroll')||{}).scrollLeft||0;   // re-render of the same AMC (year switch, AUM) keeps the screen still
   const a=BASE.amcs[c];if(!a)return;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
   const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
   const ms=MS.filter(m=>g[m]);
@@ -219,7 +221,7 @@ function detail(c){
   $('bBack').onclick=()=>{location.hash=''};
   if(c==='QUANT'){const t=()=>{$('slabT').textContent='Slab: '+['','','Base Plus (above ₹2 Cr)','Base (₹50 L–2 Cr)','Open (below ₹50 L)'][slab()]};t();$('aum').onchange=e=>{AUM=+e.target.value||0;try{localStorage.setItem('bkg_aum',AUM)}catch(_){};detail(c)}}
   el.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{yi=+b.dataset.y;syncY();detail(c)});
-  window.scrollTo(0,0);
+  if(same){const sc=el.querySelector('.scroll');if(sc)sc.scrollLeft=keepX;window.scrollTo(0,keepY)}else window.scrollTo(0,0);
 }
 function search(){
   const q=$('q').value.trim().toLowerCase();const el=$('searchRes');if(q.length<3){el.innerHTML='';return}
@@ -228,7 +230,7 @@ function search(){
   el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
 }
 function syncY(){for(let i=0;i<4;i++)$('y'+(i+1)).setAttribute('aria-pressed',yi==i)}
-function route(){const h=location.hash.slice(1);if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
+function route(){const h=location.hash.slice(1);if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
 function render(){rebuild();fillSel();overdue();route()}
 
 $('selM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selP').value=P;route()};
