@@ -184,7 +184,7 @@ function home(){
   const tot=Object.keys(BASE.amcs).length;
   const fresh=Object.keys(G).filter(c=>G[c][M]&&G[c][M].actual).length;
   $('kpis').innerHTML=[[amcCh,'AMCs changed rates'],[up,'schemes up'],[dn,'schemes down'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M)]].map(k=>`<div class="kpi"><div class="fig-n">${esc(k[0])}</div><span>${esc(k[1])}</span></div>`).join('');
-  const top=(arr,cls)=>{const mx=Math.max(...arr.map(x=>Math.abs(x.d)),0.01);return arr.slice(0,10).map(x=>`<div class="mv"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><div class="bar" style="width:${Math.max(4,Math.abs(x.d)/mx*100)}%;background:var(--${cls})"></div><div class="num ${cls}">${sgn(x.d)}${fmt(x.d)}<br><small>${x.pc==null?'':sgn(x.pc)+(x.pc*100).toFixed(1)+'%'}</small></div></div>`).join('')||'<p class="note">None this month.</p>'};
+  const top=(arr,cls)=>{const mx=Math.max(...arr.map(x=>Math.abs(x.d)),0.01);return arr.slice(0,10).map(x=>`<div class="mv"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><div class="bar" style="width:${Math.max(4,Math.abs(x.d)/mx*100)}%;background:var(--${cls})"></div><div class="num ${cls}">${sgn(x.d)}${fmt(x.d)}</div></div>`).join('')||'<p class="note">None this month.</p>'};
   const ups=rows.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),dns=rows.filter(x=>x.d<0).sort((a,b)=>a.d-b.d);
   $('board').innerHTML=`<div><h2>Biggest increases</h2>${top(ups,'up')}</div><div><h2>Biggest cuts</h2>${top(dns,'dn')}</div>`;
   search();
@@ -251,10 +251,10 @@ function pctFmt(ws,hd){const R=XLSX.utils.decode_range(ws['!ref']);hd.forEach((h
 $('bXl').onclick=()=>{
   if(!window.XLSX){$('bXl').textContent='Export library did not load';return}
   const wb=XLSX.utils.book_new();const names=Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name));
-  const keep=yi;const chg=[['AMC','Scheme','Month','vs',...YL.flatMap(l=>[l+' yr prev',l+' yr new',l+' yr chg pp',l+' yr chg %']),'Source']];
+  const keep=yi;const chg=[['AMC','Scheme','Month','vs',...YL.flatMap(l=>[l+' yr prev',l+' yr new',l+' yr chg pp']),'Source']];
   for(const c of names){const g=G[c];for(let i=1;i<MS.length;i++){const m=MS[i],p=MS[i-1];if(!g[m]||!g[p]||!g[m].actual)continue;
     for(const s in g[m].rates){const a=g[m].rates[s],b=g[p].rates[s];if(!b)continue;const nv=[],ov=[];for(let y=0;y<4;y++){yi=y;nv.push(val(c,a));ov.push(val(c,b))}
-      if(nv.every((x,i)=>x===ov[i]))continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),...nv.flatMap((n,i)=>{const o=ov[i];return n==null||o==null?[o,n,'','']:[o,n,+(n-o).toFixed(4),o?+((n-o)/o).toFixed(4):'']}),g[m].label])}}}
+      if(nv.every((x,i)=>x===ov[i]))continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),...nv.flatMap((n,i)=>{const o=ov[i];return n==null||o==null?[o,n,'']:[o,n,+(n-o).toFixed(4)]}),g[m].label])}}}
   const sum=[['AMC','Frequency','Structures used']];for(const c of names)sum.push([BASE.amcs[c].name,BASE.amcs[c].freq,snapsOf(c).map(s=>ml(s.month)+': '+s.label).join('; ')]);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(chg),chg[0]),'Changes only');
   // Per-AMC sheets: latest month first, under each rate a row with the change vs the month before (pp and %), green up / red down
@@ -262,12 +262,12 @@ $('bXl').onclick=()=>{
   for(const c of names){const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
     const ys=c==='QUANT'?[0]:[0,1,2,3];const r0=[{v:'',s:HS}],r1=[{v:'Scheme',s:SS}],merges=[];
     for(const y of ys){merges.push({s:{r:0,c:r1.length},e:{r:0,c:r1.length+RMS.length-1}});RMS.forEach((m,i)=>{r0.push({v:i?'':(c==='QUANT'?'Rate for your AUM slab':YL[y]+' year trail')+': rate % (change below)',s:HS});r1.push({v:ml(m)+(g[m]&&!g[m].actual?' (carried)':''),s:SS})})}
-    const rows=[[{v:BASE.amcs[c].name+': latest month first. Under each rate: change vs the month before in pp and % (green = up, red = down, blank = no change). Grey italic = carried forward.',s:{font:{italic:true}}}],r0,r1];
+    const rows=[[{v:BASE.amcs[c].name+': latest month first. Under each rate: change vs the month before in pp (green = up, red = down, blank = no change). Grey italic = carried forward.',s:{font:{italic:true}}}],r0,r1];
     for(const s of ks){const ra=[{v:s,s:{font:{bold:true}}}],rb=[{v:''}];
       for(const y of ys){yi=y;const v=MS.map(m=>g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null);
         for(let i=MS.length-1;i>=0;i--){const m=MS[i],car=g[m]&&!g[m].actual;ra.push(v[i]==null?{v:''}:{v:v[i],t:'n',z:'0.00',s:car?{font:{italic:true,color:{rgb:'808080'}},fill:{fgColor:{rgb:'EDEDED'}}}:{}});
           const o=i?v[i-1]:null,n=v[i];let txt='',col=null;
-          if(n!=null&&o!=null&&n!==o){const d=+(n-o).toFixed(4);if(d){txt=(d>0?'▲ +':'▼ ')+(+d.toFixed(4))+(o?' ('+(d>0?'+':'')+(d/o*100).toFixed(2)+'%)':'');col=d>0?'1A7F37':'C1121F'}}
+          if(n!=null&&o!=null&&n!==o){const d=+(n-o).toFixed(4);if(d){txt=(d>0?'▲ +':'▼ ')+(+d.toFixed(4));col=d>0?'1A7F37':'C1121F'}}
           rb.push({v:txt,s:col?{font:{bold:true,sz:9,color:{rgb:col}},alignment:{horizontal:'right'}}:{}})}}
       rows.push(ra,rb)}
     const ws=XLSX.utils.aoa_to_sheet(rows);ws['!merges']=merges;ws['!cols']=[{wch:48},...r1.slice(1).map(()=>({wch:17}))];ws['!freeze']={xSplit:1,ySplit:3};
