@@ -42,7 +42,7 @@ select,input[type=text],input[type=number],input[type=password]{min-height:44px;
 .tile .ch{display:flex;gap:10px;margin-top:8px;font-size:14px;font-weight:600}.tile.carry{background:var(--soft)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--soft);color:var(--mute);font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{text-align:left;font-weight:600;font-size:13px;color:var(--mute)}th.num{text-align:right}
-td.cu{background:var(--upbg);color:var(--up);font-weight:600}td.cd{background:var(--dnbg);color:var(--dn);font-weight:600}td.car{color:var(--mute);font-style:italic}.blk th.num,.blk td.num{width:128px;min-width:128px;max-width:128px;vertical-align:top}.chg{display:block;font-size:11.5px;font-weight:600;font-style:normal;margin-top:2px}.chg.cu{color:var(--up)}.chg.cd{color:var(--dn)}th.grp{text-align:center;border-left:2px solid var(--line)}.blk .b0{border-left:2px solid var(--line)}.blk tbody td:first-child,.blk thead tr:first-child th:first-child{position:sticky;left:0;background:var(--bg);z-index:1;min-width:200px}
+td.cu{background:var(--upbg);color:var(--up);font-weight:600}td.cd{background:var(--dnbg);color:var(--dn);font-weight:600}td.car{color:var(--mute);font-style:italic}.blk th.num,.blk td.num{width:84px;min-width:84px;max-width:84px;vertical-align:top;padding-left:6px;padding-right:6px}.chg{display:block;font-size:11.5px;line-height:1.3;font-weight:600;font-style:normal;margin-top:2px}.chg.cu{color:var(--up)}.chg.cd{color:var(--dn)}th.grp{text-align:center;border-left:2px solid var(--line)}.blk .b0{border-left:2px solid var(--line)}.blk tbody td:first-child,.blk thead tr:first-child th:first-child{position:sticky;left:0;background:var(--bg);z-index:1;min-width:200px}
 .scroll{overflow-x:auto}.back{margin-bottom:12px}
 .hide{display:none!important}
 dialog{border:1px solid var(--line);border-radius:12px;max-width:min(920px,94vw);width:100%;padding:0;background:var(--bg);color:var(--ink)}
@@ -206,7 +206,7 @@ function detail(c){
   const head=`<tr><th>Scheme</th><th>Trend</th>${ms.slice().reverse().map(m=>`<th class="num">${sm(m)}${g[m].actual?'':'*'}</th>`).join('')}</tr>`;   // newest month first
   const body=ks.map(s=>{let h=`<tr><td>${esc(s)}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>`;
     for(let i=ms.length-1;i>=0;i--){const m=ms[i],x=i?cell(s,i):null;
-      const ch=x&&x.d?`<span class="chg ${x.cl}">${x.d>0?'▲':'▼'} ${sgn(x.d)+fmt(x.d)}${x.pc==null?'':' ('+sgn(x.pc)+(x.pc*100).toFixed(2)+'%)'}</span>`:'';
+      const ch=x&&x.d?`<span class="chg ${x.cl}">${x.d>0?'▲':'▼'} ${sgn(x.d)+fmt(x.d)}${x.pc==null?'':'<br>'+sgn(x.pc)+(x.pc*100).toFixed(2)+'%'}</span>`:'';
       h+=`<td class="num${g[m].actual?'':' car'}">${fmt(val(c,g[m].rates[s]))}${ch}</td>`}
     return h+'</tr>'}).join('');
   const src=snapsOf(c).map(s=>`${ml(s.month)}: ${s.label}${s.src==='synced'?' (added by '+(s.by||'')+')':''}`).join(' · ');
