@@ -87,6 +87,10 @@ def parse_rows(rows, amc):
                     res.setdefault(name, {'y1': b, 'y2': b, 'bp': bp, 'b': b, 'o': o})
                 else:
                     y1 = nums[min(i1, len(nums) - 1)]; y2 = nums[min(i2, len(nums) - 1)]
+                    j = min(i1, len(nums) - 1)
+                    if i2 == i1 + 1 and j + 2 < len(nums) and y1 and abs(y1 + nums[j + 1] - nums[j + 2]) <= 0.011 * max(1, nums[j + 2]) \
+                            and abs(nums[j + 1] / y1 - 0.18) < 0.03:
+                        y2 = y1   # Trail | GST | Total layout: the column after trail is GST, not 2nd year
                     res.setdefault(name, {'y1': round(y1 * sc, 4), 'y2': round(y2 * sc, 4)})
                 break
     return res
