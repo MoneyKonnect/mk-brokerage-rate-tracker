@@ -17,6 +17,12 @@ CFG = {
  'ABAKKUS': (r'^Abakkus ', 1, 1, 1), 'QUANT': (r'^quant ', None, None, 1), 'PPFAS': (r'^Parag Parikh', 0, 0, 1),
  'HELIOS': (r'^Helios ', 0, 0, 1),
 }
+# 3rd-year and 4th-year trail column per AMC (negative = count from the end of the row). Checked against each AMC's header, Dec 2026.
+Y34 = {'SBI': (1, 1), 'HDFC': (0, 1), 'ICICI': (1, 1), 'KOTAK': (2, 3), 'ABSL': (3, 4), 'AXIS': (2, 3), 'DSP': (0, 3), 'TATA': (0, 0),
+       'UTI': (3, 3), 'HSBC': (2, 3), 'FRANKLIN': (3, 3), 'MIRAE': (3, 4), 'EDEL': (3, 3), 'INVESCO': (0, 1), 'CANARA': (1, 1),
+       'SUNDARAM': (0, 0), 'MAHINDRA': (0, 3), 'BBNP': (1, 4), 'PGIM': (1, -1), 'UNION': (0, 3), 'BOI': (0, 1), 'JM': (0, 0),
+       'WHITEOAK': (2, 3), '360ONE': (0, 0), 'ITI': (3, 3), 'BANDHAN': (2, 3), 'MOTILAL': (2, 3), 'NIPPON': (1, 2),
+       'ABAKKUS': (1, 4), 'PPFAS': (0, 0), 'HELIOS': (0, 0)}
 SKIP = re.compile(r'structure|limited|asset management|mutual fund\b', re.I)
 
 
@@ -84,16 +90,21 @@ def parse_rows(rows, amc):
                 name = clean(c)
                 if amc == 'QUANT':
                     bp, b, o = nums[-3:] if len(nums) >= 3 else (nums[-1],) * 3
-                    res.setdefault(name, {'y1': b, 'y2': b, 'bp': bp, 'b': b, 'o': o})
+                    res.setdefault(name, {'y1': b, 'y2': b, 'y3': b, 'y4': b, 'bp': bp, 'b': b, 'o': o})
                 else:
-                    y1 = nums[min(i1, len(nums) - 1)]; y2 = nums[min(i2, len(nums) - 1)]
+                    pick = lambda i: nums[i] if -len(nums) <= i < 0 else nums[min(i, len(nums) - 1)]
+                    i3, i4 = Y34.get(amc, (i2, i2))
+                    y1, y2, y3, y4 = pick(i1), pick(i2), pick(i3), pick(i4)
                     j = min(i1, len(nums) - 1)
-                    if i2 == i1 + 1 and j + 2 < len(nums) and y1 and abs(y1 + nums[j + 1] - nums[j + 2]) <= 0.011 * max(1, nums[j + 2]) \
+                    if j + 2 < len(nums) and y1 and abs(y1 + nums[j + 1] - nums[j + 2]) <= 0.011 * max(1, nums[j + 2]) \
+                            and abs(nums[j + 1] / y1 - 0.18) < 0.03 and amc in ('MOTILAL',):
+                        y2 = y3 = y4 = y1   # Trail | GST | Total layout (e.g. Motilal Arbitrage): one trail for all years
+                    elif i2 == i1 + 1 and j + 2 < len(nums) and y1 and abs(y1 + nums[j + 1] - nums[j + 2]) <= 0.011 * max(1, nums[j + 2]) \
                             and abs(nums[j + 1] / y1 - 0.18) < 0.03:
                         y2 = y1   # Trail | GST | Total layout: the column after trail is GST, not 2nd year
                     if sc == 1:   # a page number glued to a rate (9|0.89 read as 90.89): trail % is never 10+
-                        y1, y2 = (v % 10 if v >= 10 else v for v in (y1, y2))
-                    res.setdefault(name, {'y1': round(y1 * sc, 4), 'y2': round(y2 * sc, 4)})
+                        y1, y2, y3, y4 = (v % 10 if v >= 10 else v for v in (y1, y2, y3, y4))
+                    res.setdefault(name, {'y1': round(y1 * sc, 4), 'y2': round(y2 * sc, 4), 'y3': round(y3 * sc, 4), 'y4': round(y4 * sc, 4)})
                 break
     return res
 
@@ -194,10 +205,10 @@ def parse_pdf(data, passwords=()):
                 best = res
         out['rates'] = best
         if amc == 'ABSL':
-            for name, (y1, y2) in absl_latest_period(text).items():
+            for name, vals in absl_latest_period(text).items():
                 k = next((n for n in best if n.upper()[:30] == name[:30]), None)
                 if k:
-                    best[k] = {'y1': y1, 'y2': y2}
+                    best[k] = dict(zip(('y1', 'y2', 'y3', 'y4'), vals))
     return out
 
 
@@ -214,18 +225,15 @@ def absl_latest_period(text):
         if not m:
             continue
         name = re.sub(r'\s+\d\d-\w{3}-20\d\d.*$', '', re.sub(r'\s+', ' ', m.group(1))).strip().upper()
-        rows = [x for x in [_PER.search(l)] if x]
-        j = i - 1
-        while j >= 0 and L[j].strip() and 'ADITYA' not in L[j]:
-            x = _PER.search(L[j])
-            if x:
-                rows.append(x)
-            j -= 1
+        # split layout: <period row> / "Lump sum" / <period row> / NAME  (systematic rows follow below the name)
+        rows = []
+        if i >= 3 and re.fullmatch(r'\s*Lump sum\s*', L[i - 2] or '', re.I):
+            rows = [x for x in (_PER.search(L[i - 1]), _PER.search(L[i - 3])) if x]
         if len(rows) > 1:
             best = max(rows, key=key)
             n = [float(v) for v in best.group(7).split()]
-            if len(n) >= 3:
-                out[name] = (n[1], n[2])   # columns: B30, 1st yr, 2nd yr, ...
+            if len(n) >= 5:
+                out[name] = (n[1], n[2], n[3], n[4])   # columns: B30, 1st yr, 2nd yr, 3rd yr, 4th yr, 5th+
     return out
 
 
@@ -262,7 +270,12 @@ def wide_table_rates(g, brand):
         name = next((g[r][col] for r in range(hi - 1, -1, -1) if col < len(g[r]) and re.search(brand, g[r][col], re.I)), None)
         v = re.fullmatch(r'(\d*\.\d+)%?', g[vi][col])
         if name and v and name not in out:
-            out[name] = {'y1': float(v.group(1)), 'y2': float(v.group(1))}
+            r = float(v.group(1))
+            out[name] = {'y1': r, 'y2': r, 'y3': r, 'y4': r}
+        elif name and v and name in out and out[name].get('_n', 1) == 1:
+            out[name]['y4'] = float(v.group(1)); out[name]['_n'] = 2
+    for r in out.values():
+        r.pop('_n', None)
     return out
 
 

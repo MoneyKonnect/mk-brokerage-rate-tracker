@@ -81,7 +81,7 @@ textarea{width:100%;min-height:110px;font:14px/1.4 Inter,sans-serif;border:1px s
   <div id="overdue"></div>
   <div class="ctl">
     <label>Month <select id="selM"></select></label><label>compared with <select id="selP"></select></label>
-    <div class="seg" role="group" aria-label="Trail year"><button id="y1" aria-pressed="true">1st year trail</button><button id="y2" aria-pressed="false">2nd year trail</button></div>
+    <div class="seg" role="group" aria-label="Trail year"><button id="y1" aria-pressed="true">1st yr</button><button id="y2" aria-pressed="false">2nd yr</button><button id="y3" aria-pressed="false">3rd yr</button><button id="y4" aria-pressed="false">4th yr</button></div>
     <label>Search scheme <input type="text" id="q" placeholder="e.g. small cap" autocomplete="off"></label>
   </div>
   <div class="kpis" id="kpis"></div>
@@ -140,7 +140,8 @@ function buildGrid(code){
   return g;
 }
 function slab(){return AUM>20000000?2:AUM>=5000000?3:4}
-function val(code,r){if(!r)return null;if(code==='QUANT'){const v=r[slab()];return v==null?r[0]:v}return r[yi]}
+const YIDX=[0,1,5,6],YL=['1st','2nd','3rd','4th'];   // rate arrays: [y1,y2,bp,b,o,y3,y4]; older saved entries have no y3/y4, so fall back to y2
+function val(code,r){if(!r)return null;if(code==='QUANT'){const v=r[slab()];return v==null?r[0]:v}const v=r[YIDX[yi]];return v==null?(r[1]??r[0]):v}
 let MS=[];
 function rebuild(){MS=months();G={};for(const c in BASE.amcs)G[c]=buildGrid(c)}
 function changes(code,m,p){
@@ -177,7 +178,7 @@ function home(){
     <div class="ch">${u?`<span class="up">▲ ${u}</span>`:''}${d?`<span class="dn">▼ ${d}</span>`:''}${!u&&!d?'<span class="note" style="font-weight:400">No change</span>':`<span class="${avg>0?'up':'dn'}">${sgn(avg)}${fmt(avg)} pp avg</span>`}</div></button>`);
   }
   $('tiles').innerHTML=tiles.join('');
-  const yr=yi?'2nd year':'1st year';
+  const yr=YL[yi]+' year';
   $('finding').textContent=amcCh?`${ml(M)}: ${amcCh} AMC${amcCh>1?'s':''} changed rates, ${up} scheme${up==1?'':'s'} up, ${dn} down`:`${ml(M)}: no rate changes vs ${ml(P)}`;
   $('subline').textContent=`${yr} trail, base rates excluding GST, vs ${ml(P)}. quant uses the AUM slab set on its page. ${EXCL}`;
   const tot=Object.keys(BASE.amcs).length;
@@ -210,7 +211,7 @@ function detail(c){
     return h+'</tr>'}).join('');
   const src=snapsOf(c).map(s=>`${ml(s.month)}: ${s.label}${s.src==='synced'?' (added by '+(s.by||'')+')':''}`).join(' · ');
   el.innerHTML=`<button class="btn back" id="bBack">← All AMCs</button><h1>${esc(a.name)}</h1><p class="sub">${a.freq==='monthly'?'Sends a structure every month':a.freq==='revised'?'Revises when it changes (until further notice)':'Sends a structure every quarter'}. * = no new structure that month, rate carried forward. Structures used: ${esc(src)}</p>
-  <div class="ctl">${c==='QUANT'?`<label>Your AUM with quant (₹) <input type="number" id="aum" value="${AUM}" step="100000" min="0"></label><span class="tag" id="slabT"></span>`:`<div class="seg" role="group" aria-label="Trail year"><button data-y="0" aria-pressed="${yi==0}">1st year trail</button><button data-y="1" aria-pressed="${yi==1}">2nd year trail</button></div>`}</div>
+  <div class="ctl">${c==='QUANT'?`<label>Your AUM with quant (₹) <input type="number" id="aum" value="${AUM}" step="100000" min="0"></label><span class="tag" id="slabT"></span>`:`<div class="seg" role="group" aria-label="Trail year">${YL.map((l,i)=>`<button data-y="${i}" aria-pressed="${yi==i}">${l} year trail</button>`).join('')}</div>`}</div>
   <div class="scroll"><table class="blk"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   const syn=snapsOf(c).filter(s=>s.src==='synced');
   if(syn.length)el.insertAdjacentHTML('beforeend',`<h3 style="margin-top:24px">Structures added through Sync / upload</h3>${syn.map(s=>`<div class="row"><span>${esc(ml(s.month))}: ${esc(s.label)} · by ${esc(s.by||'')}</span><button class="btn" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}`);
@@ -226,13 +227,13 @@ function search(){
   rs.sort((a,b)=>(b.n||0)-(a.n||0));
   el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
 }
-function syncY(){$('y1').setAttribute('aria-pressed',yi==0);$('y2').setAttribute('aria-pressed',yi==1)}
+function syncY(){for(let i=0;i<4;i++)$('y'+(i+1)).setAttribute('aria-pressed',yi==i)}
 function route(){const h=location.hash.slice(1);if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
 function render(){rebuild();fillSel();overdue();route()}
 
 $('selM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selP').value=P;route()};
 $('selP').onchange=e=>{P=e.target.value;route()};
-$('y1').onclick=()=>{yi=0;syncY();route()};$('y2').onclick=()=>{yi=1;syncY();route()};
+for(let i=0;i<4;i++)$('y'+(i+1)).onclick=()=>{yi=i;syncY();route()};
 $('q').oninput=search;
 $('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='amc-'+t.dataset.c.toLowerCase()};
 window.addEventListener('hashchange',route);
@@ -250,15 +251,15 @@ function pctFmt(ws,hd){const R=XLSX.utils.decode_range(ws['!ref']);hd.forEach((h
 $('bXl').onclick=()=>{
   if(!window.XLSX){$('bXl').textContent='Export library did not load';return}
   const wb=XLSX.utils.book_new();const names=Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name));
-  const keep=yi;const chg=[['AMC','Scheme','Month','vs','1st yr prev','1st yr new','1st yr chg pp','1st yr chg %','2nd yr prev','2nd yr new','2nd yr chg pp','2nd yr chg %','Source']];
+  const keep=yi;const chg=[['AMC','Scheme','Month','vs',...YL.flatMap(l=>[l+' yr prev',l+' yr new',l+' yr chg pp',l+' yr chg %']),'Source']];
   for(const c of names){const g=G[c];for(let i=1;i<MS.length;i++){const m=MS[i],p=MS[i-1];if(!g[m]||!g[p]||!g[m].actual)continue;
-    for(const s in g[m].rates){const a=g[m].rates[s],b=g[p].rates[s];if(!b)continue;yi=0;const n1=val(c,a),o1=val(c,b);yi=1;const n2=c==='QUANT'?n1:val(c,a),o2=c==='QUANT'?o1:val(c,b);
-      if(n1===o1&&n2===o2)continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),o1,n1,+(n1-o1).toFixed(4),o1?+((n1-o1)/o1).toFixed(4):'',o2,n2,+(n2-o2).toFixed(4),o2?+((n2-o2)/o2).toFixed(4):'',g[m].label])}}}
+    for(const s in g[m].rates){const a=g[m].rates[s],b=g[p].rates[s];if(!b)continue;const nv=[],ov=[];for(let y=0;y<4;y++){yi=y;nv.push(val(c,a));ov.push(val(c,b))}
+      if(nv.every((x,i)=>x===ov[i]))continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),...nv.flatMap((n,i)=>{const o=ov[i];return n==null||o==null?[o,n,'','']:[o,n,+(n-o).toFixed(4),o?+((n-o)/o).toFixed(4):'']}),g[m].label])}}}
   const sum=[['AMC','Frequency','Structures used']];for(const c of names)sum.push([BASE.amcs[c].name,BASE.amcs[c].freq,snapsOf(c).map(s=>ml(s.month)+': '+s.label).join('; ')]);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(chg),chg[0]),'Changes only');
   for(const c of names){const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
-    const ys=c==='QUANT'?[0]:[0,1];const hd=['Scheme'];
-    for(const y of ys){const t=c==='QUANT'?'Rate':(y?'2nd yr':'1st yr');MS.forEach(m=>hd.push(t+' rate '+ml(m)+(g[m]&&!g[m].actual?' (carried)':'')));MS.slice(1).forEach(m=>hd.push(t+' % chg '+ml(m)));MS.slice(1).forEach(m=>hd.push(t+' chg pp '+ml(m)))}
+    const ys=c==='QUANT'?[0]:[0,1,2,3];const hd=['Scheme'];
+    for(const y of ys){const t=c==='QUANT'?'Rate':YL[y]+' yr';MS.forEach(m=>hd.push(t+' rate '+ml(m)+(g[m]&&!g[m].actual?' (carried)':'')));MS.slice(1).forEach(m=>hd.push(t+' % chg '+ml(m)));MS.slice(1).forEach(m=>hd.push(t+' chg pp '+ml(m)))}
     const rows=[hd];for(const s of ks){const r=[s];for(const y of ys){yi=y;const v=MS.map(m=>g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null);r.push(...v);
       for(let i=1;i<MS.length;i++)r.push(v[i]==null||v[i-1]==null||!v[i-1]?'':+((v[i]-v[i-1])/v[i-1]).toFixed(4));
       for(let i=1;i<MS.length;i++)r.push(v[i]==null||v[i-1]==null?'':+(v[i]-v[i-1]).toFixed(4))}rows.push(r)}
@@ -284,19 +285,19 @@ $('bRead').onclick=async()=>{const f=$('fPdf').files[0],m=$('upMsg');if(!f){m.te
 $('bMan').onclick=()=>{$('manAmc').innerHTML=Object.keys(BASE.amcs).sort((a,b)=>BASE.amcs[a].name.localeCompare(BASE.amcs[b].name)).map(c=>`<option value="${c}">${esc(BASE.amcs[c].name)}</option>`).join('');$('dMan').showModal()};
 $('bManX').onclick=()=>$('dMan').close();
 $('bManGo').onclick=async()=>{const pv=await post('/api/blank',{amc:$('manAmc').value});const c=pv.amc;const last=MS.slice().reverse().find(m=>G[c][m]);
-  if(last){pv.rows=Object.entries(G[c][last].rates).map(([n,r])=>({name:n,match:n,y1:r[0],y2:r[1],bp:r[2],b:r[3],o:r[4]}))}
+  if(last){pv.rows=Object.entries(G[c][last].rates).map(([n,r])=>({name:n,match:n,y1:r[0],y2:r[1],bp:r[2],b:r[3],o:r[4],y3:r[5]??r[1],y4:r[6]??r[1]}))}
   PEND=PEND.filter(p=>p.id!==pv.id).concat([pv]);$('dMan').close();openReview('Change the rates that are different, set the month, then save.')};
 
 function amcOpts(sel){return '<option value="">Choose AMC…</option>'+Object.keys(BASE.amcs).sort((a,b)=>BASE.amcs[a].name.localeCompare(BASE.amcs[b].name)).map(c=>`<option value="${c}" ${c===sel?'selected':''}>${esc(BASE.amcs[c].name)}</option>`).join('')}
 function namesOf(c){const ks=[];if(!c||!G[c])return ks;for(const m of MS)if(G[c][m])for(const s in G[c][m].rates)if(!ks.includes(s))ks.push(s);return ks}
 function rowHtml(p,r,i){const q=p.amc==='QUANT';const ks=namesOf(p.amc);
   return `<tr data-i="${i}"><td><input type="text" class="nm" value="${esc(r.name)}" style="min-height:36px;width:100%"></td><td><select class="m"><option value="">New scheme (use name as typed)</option>${ks.map(k=>`<option ${r.match===k?'selected':''}>${esc(k)}</option>`).join('')}</select></td>
-  <td><input class="n y1" type="number" step="0.0001" value="${r.y1??''}"></td><td><input class="n y2" type="number" step="0.0001" value="${r.y2??''}"></td>${q?`<td><input class="n bp" type="number" step="0.0001" value="${r.bp??''}"></td><td><input class="n o" type="number" step="0.0001" value="${r.o??''}"></td>`:''}<td><button class="btn del" title="Remove row">✕</button></td></tr>`}
+  <td><input class="n y1" type="number" step="0.0001" value="${r.y1??''}"></td><td><input class="n y2" type="number" step="0.0001" value="${r.y2??''}"></td><td><input class="n y3" type="number" step="0.0001" value="${r.y3??''}"></td><td><input class="n y4" type="number" step="0.0001" value="${r.y4??''}"></td>${q?`<td><input class="n bp" type="number" step="0.0001" value="${r.bp??''}"></td><td><input class="n o" type="number" step="0.0001" value="${r.o??''}"></td>`:''}<td><button class="btn del" title="Remove row">✕</button></td></tr>`}
 function cardHtml(p){const s=p.source||{};const q=p.amc==='QUANT';
   return `<div class="card" data-id="${esc(p.id)}"><div class="src">${esc(s.subject||'')}${s.file?' · '+esc(s.file):''}${s.date?' · '+esc(s.date):''}${s.from?' · '+esc(s.from):''}</div>
   ${(p.warnings||[]).map(w=>`<div class="w">${esc(w)}</div>`).join('')}
   <div class="row"><select class="amc">${amcOpts(p.amc)}</select><label class="note">Starts from month <input type="month" class="mon" value="${esc(p.month||'')}"></label><label class="note">Label <input type="text" class="lab" value="${esc(p.label||'')}" placeholder="e.g. Jan-Mar 27"></label><label class="note"><input type="checkbox" class="par" ${p.partial?'checked':''}> Partial revision (only these schemes change)</label></div>
-  <div class="scroll"><table><thead><tr><th>Scheme</th><th>Same as existing scheme</th><th class="num">1st yr %</th><th class="num">2nd yr %</th>${q?'<th class="num">Base Plus</th><th class="num">Open</th>':''}<th></th></tr></thead><tbody>${(p.rows||[]).map((r,i)=>rowHtml(p,r,i)).join('')}</tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Scheme</th><th>Same as existing scheme</th><th class="num">1st yr %</th><th class="num">2nd yr %</th><th class="num">3rd yr %</th><th class="num">4th yr %</th>${q?'<th class="num">Base Plus</th><th class="num">Open</th>':''}<th></th></tr></thead><tbody>${(p.rows||[]).map((r,i)=>rowHtml(p,r,i)).join('')}</tbody></table></div>
   <div class="row"><button class="btn add">+ Add row</button><span class="note">${(p.rows||[]).length} schemes read. Base rates excluding GST.</span></div>
   <div class="row"><button class="btn p save">Save structure</button><button class="btn skip">Skip (not a structure)</button><span class="msg cm"></span></div></div>`}
 function openReview(msg){$('revMsg').textContent=msg||(PEND.length+' waiting for review.');$('revList').innerHTML=PEND.map(cardHtml).join('');if(!$('dRev').open)$('dRev').showModal()}
@@ -306,8 +307,8 @@ $('revList').addEventListener('click',async e=>{const card=e.target.closest('.ca
   const cm=card.querySelector('.cm');
   if(e.target.closest('.skip')){await post('/api/skip',{id});PEND=PEND.filter(x=>x.id!==id);card.remove();who();return}
   if(e.target.closest('.save')){const amc=card.querySelector('.amc').value,month=card.querySelector('.mon').value;const rates={};let bad=0;
-    card.querySelectorAll('tbody tr').forEach(tr=>{const nm=tr.querySelector('.m').value||tr.querySelector('.nm').value.trim();const y1=parseFloat(tr.querySelector('.y1').value),y2v=tr.querySelector('.y2').value;const y2=y2v===''?y1:parseFloat(y2v);
-      if(!nm)return;if(isNaN(y1)){bad++;return}const v=[y1,y2];if(amc==='QUANT'){const bp=parseFloat(tr.querySelector('.bp')?.value),o=parseFloat(tr.querySelector('.o')?.value);v.push(isNaN(bp)?null:bp,y1,isNaN(o)?null:o)}rates[nm]=v});
+    card.querySelectorAll('tbody tr').forEach(tr=>{const nm=tr.querySelector('.m').value||tr.querySelector('.nm').value.trim();const y1=parseFloat(tr.querySelector('.y1').value),y2v=tr.querySelector('.y2').value;const y2=y2v===''?y1:parseFloat(y2v);const y3v=tr.querySelector('.y3').value,y4v=tr.querySelector('.y4').value;const y3=y3v===''?y2:parseFloat(y3v),y4=y4v===''?y3:parseFloat(y4v);
+      if(!nm)return;if(isNaN(y1)){bad++;return}const v=[y1,y2];if(amc==='QUANT'){const bp=parseFloat(tr.querySelector('.bp')?.value),o=parseFloat(tr.querySelector('.o')?.value);v.push(isNaN(bp)?null:bp,y1,isNaN(o)?null:o)}else v.push(null,null,null);v.push(y3,y4);rates[nm]=v});
     if(!amc||!/^\d{4}-\d\d$/.test(month)){cm.className='msg err cm';cm.textContent='Choose the AMC and the start month.';return}
     if(!Object.keys(rates).length){cm.className='msg err cm';cm.textContent='No rates to save.';return}
     try{await post('/api/save',{id,amc,month,label:card.querySelector('.lab').value.trim()||ml(month),partial:card.querySelector('.par').checked,rates,source:p&&p.source});
