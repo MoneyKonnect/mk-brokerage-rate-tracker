@@ -206,11 +206,11 @@ function detail(c){
   const head=`<tr><th>Scheme</th><th>Trend</th>${ms.slice().reverse().map(m=>`<th class="num">${sm(m)}${g[m].actual?'':'*'}</th>`).join('')}</tr>`;   // newest month first
   const body=ks.map(s=>{let h=`<tr><td>${esc(s)}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>`;
     for(let i=ms.length-1;i>=0;i--){const m=ms[i],x=i?cell(s,i):null;
-      const ch=x&&x.d?`<span class="chg ${x.cl}">${x.d>0?'▲':'▼'} ${sgn(x.d)+fmt(x.d)}${x.pc==null?'':'<br>'+sgn(x.pc)+(x.pc*100).toFixed(2)+'%'}</span>`:'';
+      const ch=x&&x.d?`<span class="chg ${x.cl}">${x.d>0?'▲':'▼'} ${sgn(x.d)+fmt(x.d)}</span>`:'';
       h+=`<td class="num${g[m].actual?'':' car'}">${fmt(val(c,g[m].rates[s]))}${ch}</td>`}
     return h+'</tr>'}).join('');
   const src=snapsOf(c).map(s=>`${ml(s.month)}: ${s.label}${s.src==='synced'?' (added by '+(s.by||'')+')':''}`).join(' · ');
-  el.innerHTML=`<button class="btn back" id="bBack">← All AMCs</button><h1>${esc(a.name)}</h1><p class="sub">${a.freq==='monthly'?'Sends a structure every month':a.freq==='revised'?'Revises when it changes (until further notice)':'Sends a structure every quarter'}. Latest month first. Under each rate: change vs the month before, in pp and % (green = up, red = down). * = no new structure that month, rate carried forward. Structures used: ${esc(src)}</p>
+  el.innerHTML=`<button class="btn back" id="bBack">← All AMCs</button><h1>${esc(a.name)}</h1><p class="sub">${a.freq==='monthly'?'Sends a structure every month':a.freq==='revised'?'Revises when it changes (until further notice)':'Sends a structure every quarter'}. Latest month first. Under each rate: change vs the month before, in pp (green = up, red = down). * = no new structure that month, rate carried forward. Structures used: ${esc(src)}</p>
   <div class="ctl">${c==='QUANT'?`<label>Your AUM with quant (₹) <input type="number" id="aum" value="${AUM}" step="100000" min="0"></label><span class="tag" id="slabT"></span>`:`<div class="seg" role="group" aria-label="Trail year">${YL.map((l,i)=>`<button data-y="${i}" aria-pressed="${yi==i}">${l} year trail</button>`).join('')}</div>`}</div>
   <div class="scroll"><table class="blk"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   const syn=snapsOf(c).filter(s=>s.src==='synced');
