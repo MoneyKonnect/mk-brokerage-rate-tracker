@@ -113,7 +113,7 @@ textarea{width:100%;min-height:110px;font:14px/1.4 Inter,sans-serif;border:1px s
   <div id="revList"></div>
   <div class="row"><button class="btn" id="bRevX">Close</button></div>
 </div></dialog>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -257,13 +257,21 @@ $('bXl').onclick=()=>{
       if(nv.every((x,i)=>x===ov[i]))continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),...nv.flatMap((n,i)=>{const o=ov[i];return n==null||o==null?[o,n,'','']:[o,n,+(n-o).toFixed(4),o?+((n-o)/o).toFixed(4):'']}),g[m].label])}}}
   const sum=[['AMC','Frequency','Structures used']];for(const c of names)sum.push([BASE.amcs[c].name,BASE.amcs[c].freq,snapsOf(c).map(s=>ml(s.month)+': '+s.label).join('; ')]);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(chg),chg[0]),'Changes only');
+  // Per-AMC sheets: latest month first, under each rate a row with the change vs the month before (pp and %), green up / red down
+  const RMS=MS.slice().reverse(),HS={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1F4E78'}},alignment:{horizontal:'center'}},SS={font:{bold:true},fill:{fgColor:{rgb:'DDEBF7'}},alignment:{horizontal:'center'}};
   for(const c of names){const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
-    const ys=c==='QUANT'?[0]:[0,1,2,3];const hd=['Scheme'];
-    for(const y of ys){const t=c==='QUANT'?'Rate':YL[y]+' yr';MS.forEach(m=>hd.push(t+' rate '+ml(m)+(g[m]&&!g[m].actual?' (carried)':'')));MS.slice(1).forEach(m=>hd.push(t+' % chg '+ml(m)));MS.slice(1).forEach(m=>hd.push(t+' chg pp '+ml(m)))}
-    const rows=[hd];for(const s of ks){const r=[s];for(const y of ys){yi=y;const v=MS.map(m=>g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null);r.push(...v);
-      for(let i=1;i<MS.length;i++)r.push(v[i]==null||v[i-1]==null||!v[i-1]?'':+((v[i]-v[i-1])/v[i-1]).toFixed(4));
-      for(let i=1;i<MS.length;i++)r.push(v[i]==null||v[i-1]==null?'':+(v[i]-v[i-1]).toFixed(4))}rows.push(r)}
-    XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(rows),hd),BASE.amcs[c].name.slice(0,31))}
+    const ys=c==='QUANT'?[0]:[0,1,2,3];const r0=[{v:'',s:HS}],r1=[{v:'Scheme',s:SS}],merges=[];
+    for(const y of ys){merges.push({s:{r:0,c:r1.length},e:{r:0,c:r1.length+RMS.length-1}});RMS.forEach((m,i)=>{r0.push({v:i?'':(c==='QUANT'?'Rate for your AUM slab':YL[y]+' year trail')+': rate % (change below)',s:HS});r1.push({v:ml(m)+(g[m]&&!g[m].actual?' (carried)':''),s:SS})})}
+    const rows=[[{v:BASE.amcs[c].name+': latest month first. Under each rate: change vs the month before in pp and % (green = up, red = down, blank = no change). Grey italic = carried forward.',s:{font:{italic:true}}}],r0,r1];
+    for(const s of ks){const ra=[{v:s,s:{font:{bold:true}}}],rb=[{v:''}];
+      for(const y of ys){yi=y;const v=MS.map(m=>g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null);
+        for(let i=MS.length-1;i>=0;i--){const m=MS[i],car=g[m]&&!g[m].actual;ra.push(v[i]==null?{v:''}:{v:v[i],t:'n',z:'0.00',s:car?{font:{italic:true,color:{rgb:'808080'}},fill:{fgColor:{rgb:'EDEDED'}}}:{}});
+          const o=i?v[i-1]:null,n=v[i];let txt='',col=null;
+          if(n!=null&&o!=null&&n!==o){const d=+(n-o).toFixed(4);if(d){txt=(d>0?'▲ +':'▼ ')+(+d.toFixed(4))+(o?' ('+(d>0?'+':'')+(d/o*100).toFixed(2)+'%)':'');col=d>0?'1A7F37':'C1121F'}}
+          rb.push({v:txt,s:col?{font:{bold:true,sz:9,color:{rgb:col}},alignment:{horizontal:'right'}}:{}})}}
+      rows.push(ra,rb)}
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!merges']=merges;ws['!cols']=[{wch:48},...r1.slice(1).map(()=>({wch:17}))];ws['!freeze']={xSplit:1,ySplit:3};
+    XLSX.utils.book_append_sheet(wb,ws,BASE.amcs[c].name.slice(0,31))}
   yi=keep;const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='AMC_brokerage_MoM_'+curM+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 };
