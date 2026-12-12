@@ -42,7 +42,7 @@ select,input[type=text],input[type=number],input[type=password]{min-height:44px;
 .tile .ch{display:flex;gap:10px;margin-top:8px;font-size:14px;font-weight:600}.tile.carry{background:var(--soft)}
 .tag{font-size:12px;border-radius:99px;padding:1px 8px;background:var(--soft);color:var(--mute);font-weight:500}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{text-align:left;font-weight:600;font-size:13px;color:var(--mute)}th.num{text-align:right}
-td.cu{background:var(--upbg);color:var(--up);font-weight:600}td.cd{background:var(--dnbg);color:var(--dn);font-weight:600}td.car{color:var(--mute);font-style:italic}
+td.cu{background:var(--upbg);color:var(--up);font-weight:600}td.cd{background:var(--dnbg);color:var(--dn);font-weight:600}td.car{color:var(--mute);font-style:italic}th.grp{text-align:center;border-left:2px solid var(--line)}.blk .b0{border-left:2px solid var(--line)}.blk tbody td:first-child,.blk thead tr:first-child th:first-child{position:sticky;left:0;background:var(--bg);z-index:1;min-width:200px}
 .scroll{overflow-x:auto}.back{margin-bottom:12px}
 .hide{display:none!important}
 dialog{border:1px solid var(--line);border-radius:12px;max-width:min(920px,94vw);width:100%;padding:0;background:var(--bg);color:var(--ink)}
@@ -198,13 +198,20 @@ function detail(c){
   const a=BASE.amcs[c];if(!a)return;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
   const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
   const ms=MS.filter(m=>g[m]);
-  const head=ms.map((m,i)=>`<th class="num">${ml(m).replace(' 20',' ')}${g[m].actual?'':'*'}</th>${i?'<th class="num">chg pp</th><th class="num">chg %</th>':''}`).join('');
-  const body=ks.map(s=>`<tr><td>${esc(s)}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>${ms.map((m,i)=>{const r=g[m].rates[s];const v=val(c,r);let h=`<td class="num${g[m].actual?'':' car'}">${fmt(v)}</td>`;
-    if(i){const pr=g[ms[i-1]].rates[s];const o=val(c,pr);if(v==null||o==null)h+='<td></td><td></td>';else{const d=+(v-o).toFixed(4),pc=o?d/o:null;const cl=d>0?'cu':d<0?'cd':'';h+=`<td class="num ${cl}">${d?sgn(d)+fmt(d):'0'}</td><td class="num ${cl}">${pc==null?'':(d?sgn(pc)+(pc*100).toFixed(2)+'%':'0%')}</td>`}}return h}).join('')}</tr>`).join('');
+  const sm=m=>ml(m).replace(' 20',' ');
+  const cell=(s,i)=>{const v=val(c,g[ms[i]].rates[s]),o=val(c,g[ms[i-1]].rates[s]);if(v==null||o==null)return null;const d=+(v-o).toFixed(4);return{d,pc:o?d/o:null,cl:d>0?'cu':d<0?'cd':''}};
+  const n=ms.length-1;
+  const sub=()=>ms.slice(1).map((m,i)=>`<th class="num${i?'':' b0'}">${sm(m)}</th>`).join('');
+  const head=`<tr><th rowspan="2">Scheme</th><th rowspan="2">Trend</th><th class="grp" colspan="${ms.length}">Rate %</th>${n?`<th class="grp" colspan="${n}">% change vs previous month</th><th class="grp" colspan="${n}">Change (pp)</th>`:''}</tr><tr>${ms.map(m=>`<th class="num">${sm(m)}${g[m].actual?'':'*'}</th>`).join('')}${sub()}${sub()}</tr>`;
+  const body=ks.map(s=>{let h=`<tr><td>${esc(s)}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>`;
+    h+=ms.map(m=>`<td class="num${g[m].actual?'':' car'}">${fmt(val(c,g[m].rates[s]))}</td>`).join('');
+    for(let i=1;i<ms.length;i++){const x=cell(s,i);h+=`<td class="num ${x?x.cl:''}${i==1?' b0':''}">${!x||x.pc==null?'':(x.d?sgn(x.pc)+(x.pc*100).toFixed(2)+'%':'0%')}</td>`}
+    for(let i=1;i<ms.length;i++){const x=cell(s,i);h+=`<td class="num ${x?x.cl:''}${i==1?' b0':''}">${!x?'':(x.d?sgn(x.d)+fmt(x.d):'0')}</td>`}
+    return h+'</tr>'}).join('');
   const src=snapsOf(c).map(s=>`${ml(s.month)}: ${s.label}${s.src==='synced'?' (added by '+(s.by||'')+')':''}`).join(' · ');
   el.innerHTML=`<button class="btn back" id="bBack">← All AMCs</button><h1>${esc(a.name)}</h1><p class="sub">${a.freq==='monthly'?'Sends a structure every month':a.freq==='revised'?'Revises when it changes (until further notice)':'Sends a structure every quarter'}. * = no new structure that month, rate carried forward. Structures used: ${esc(src)}</p>
   <div class="ctl">${c==='QUANT'?`<label>Your AUM with quant (₹) <input type="number" id="aum" value="${AUM}" step="100000" min="0"></label><span class="tag" id="slabT"></span>`:`<div class="seg" role="group" aria-label="Trail year"><button data-y="0" aria-pressed="${yi==0}">1st year trail</button><button data-y="1" aria-pressed="${yi==1}">2nd year trail</button></div>`}</div>
-  <div class="scroll"><table><thead><tr><th>Scheme</th><th>Trend</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  <div class="scroll"><table class="blk"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
   const syn=snapsOf(c).filter(s=>s.src==='synced');
   if(syn.length)el.insertAdjacentHTML('beforeend',`<h3 style="margin-top:24px">Structures added through Sync / upload</h3>${syn.map(s=>`<div class="row"><span>${esc(ml(s.month))}: ${esc(s.label)} · by ${esc(s.by||'')}</span><button class="btn" data-rm="${esc(s.id)}">Remove</button></div>`).join('')}`);
   el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Click again to remove';return}await post('/api/remove',{id:b.dataset.rm});await load()});
@@ -239,6 +246,7 @@ function who(){const g=ME.gmail?`<span>Gmail: ${esc(ME.gmailAccount)} connected<
 async function load(){const r=await fetch('/api/data');if(r.status===401){$('gate').classList.remove('hide');$('app').classList.add('hide');return}const d=await r.json();BASE=d.baseline;EXTRA=d.extra||[];PEND=d.pending||[];render();who()}
 
 /* ---------- Excel export ---------- */
+function pctFmt(ws,hd){const R=XLSX.utils.decode_range(ws['!ref']);hd.forEach((h,ci)=>{if(!/% ?chg|chg %/.test(h))return;for(let r=1;r<=R.e.r;r++){const c=ws[XLSX.utils.encode_cell({r,c:ci})];if(c&&c.t==='n')c.z='0.00%'}});return ws}
 $('bXl').onclick=()=>{
   if(!window.XLSX){$('bXl').textContent='Export library did not load';return}
   const wb=XLSX.utils.book_new();const names=Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name));
@@ -247,11 +255,14 @@ $('bXl').onclick=()=>{
     for(const s in g[m].rates){const a=g[m].rates[s],b=g[p].rates[s];if(!b)continue;yi=0;const n1=val(c,a),o1=val(c,b);yi=1;const n2=c==='QUANT'?n1:val(c,a),o2=c==='QUANT'?o1:val(c,b);
       if(n1===o1&&n2===o2)continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),o1,n1,+(n1-o1).toFixed(4),o1?+((n1-o1)/o1).toFixed(4):'',o2,n2,+(n2-o2).toFixed(4),o2?+((n2-o2)/o2).toFixed(4):'',g[m].label])}}}
   const sum=[['AMC','Frequency','Structures used']];for(const c of names)sum.push([BASE.amcs[c].name,BASE.amcs[c].freq,snapsOf(c).map(s=>ml(s.month)+': '+s.label).join('; ')]);
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(chg),'Changes only');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(chg),chg[0]),'Changes only');
   for(const c of names){const g=G[c],ks=[];for(const m of MS)if(g[m])for(const s in g[m].rates)if(!ks.includes(s))ks.push(s);
-    const ys=c==='QUANT'?[0]:[0,1];const hd=['Scheme'];for(const y of ys)MS.forEach((m,i)=>{hd.push((y?'2nd':'1st')+' yr '+ml(m)+(g[m]&&!g[m].actual?' (carried)':''));if(i)hd.push('chg pp','chg %')});
-    const rows=[hd];for(const s of ks){const r=[s];for(const y of ys){yi=y;MS.forEach((m,i)=>{const v=g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null;r.push(v);if(i){const o=g[MS[i-1]]&&g[MS[i-1]].rates[s]?val(c,g[MS[i-1]].rates[s]):null;r.push(v==null||o==null?'':+(v-o).toFixed(4),v==null||o==null||!o?'':+((v-o)/o).toFixed(4))}})}rows.push(r)}
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),BASE.amcs[c].name.slice(0,31))}
+    const ys=c==='QUANT'?[0]:[0,1];const hd=['Scheme'];
+    for(const y of ys){const t=c==='QUANT'?'Rate':(y?'2nd yr':'1st yr');MS.forEach(m=>hd.push(t+' rate '+ml(m)+(g[m]&&!g[m].actual?' (carried)':'')));MS.slice(1).forEach(m=>hd.push(t+' % chg '+ml(m)));MS.slice(1).forEach(m=>hd.push(t+' chg pp '+ml(m)))}
+    const rows=[hd];for(const s of ks){const r=[s];for(const y of ys){yi=y;const v=MS.map(m=>g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null);r.push(...v);
+      for(let i=1;i<MS.length;i++)r.push(v[i]==null||v[i-1]==null||!v[i-1]?'':+((v[i]-v[i-1])/v[i-1]).toFixed(4));
+      for(let i=1;i<MS.length;i++)r.push(v[i]==null||v[i-1]==null?'':+(v[i]-v[i-1]).toFixed(4))}rows.push(r)}
+    XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(rows),hd),BASE.amcs[c].name.slice(0,31))}
   yi=keep;const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='AMC_brokerage_MoM_'+curM+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 };
