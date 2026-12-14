@@ -73,7 +73,9 @@ body{background:var(--soft)}
 .side .brand{color:#fff;font:600 18px/1.2 Literata,Georgia,serif;padding:0 10px}.side .brand small{display:block;font:400 12px Inter,sans-serif;color:#8da2c0;margin:4px 0 22px}
 .nv{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;padding:0 12px;border-radius:8px;color:#cbd5e1;text-decoration:none;background:none;border:0;font:500 15px Inter,sans-serif;cursor:pointer;text-align:left}
 .nv:hover{background:#13315c;color:#fff}.nv.on{background:#1d4e89;color:#fff}.nv:disabled{opacity:.6}.nv i{font-style:normal;width:18px;text-align:center}
-.nv .badge{margin-left:auto}.side hr{border:0;border-top:1px solid #1e3a63;margin:12px 4px}
+.nv .badge{margin-left:auto}
+#wlRem{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff7e0;border:1px solid #e8c770;color:#5c4400;border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:14px}#wlRem.hide{display:none}
+@media (prefers-color-scheme:dark){#wlRem{background:#3a3014;border-color:#7a6320;color:#f3e2b0}}.side hr{border:0;border-top:1px solid #1e3a63;margin:12px 4px}
 .side .who{flex-direction:column;align-items:flex-start;justify-content:flex-start;margin:auto 0 0;padding:12px 10px 0;border-top:1px solid #1e3a63;color:#8da2c0;font-size:12px;gap:4px}.side .who a{color:#bfd3ee}
 .mainc{padding:clamp(16px,2.4vw,28px) clamp(16px,2.6vw,32px);max-width:1360px;width:100%}
 .mainc .band{padding:0;max-width:none}
@@ -114,6 +116,7 @@ table.cmp tbody tr:hover{background:var(--soft)}
   <button class="nv" id="bSync"><i>⟳</i><span>Sync from Gmail</span></button>
   <button class="nv" id="bUp"><i>⇪</i>Upload PDF</button>
   <button class="nv" id="bMan"><i>✎</i>Enter by hand</button>
+  <button class="nv" id="bWl"><i>★</i>Whitelist<span class="badge hide" id="nWl">!</span></button>
   <button class="nv" id="bXl"><i>⇩</i><span>Export Excel</span></button>
   <div class="who" id="who"></div>
 </nav>
@@ -125,6 +128,7 @@ table.cmp tbody tr:hover{background:var(--soft)}
     <div class="seg" role="group" aria-label="Trail year"><button id="y1" aria-pressed="true">1st yr</button><button id="y2" aria-pressed="false">2nd yr</button><button id="y3" aria-pressed="false">3rd yr</button><button id="y4" aria-pressed="false">4th yr</button></div>
     <label>Search scheme <input type="text" id="q" placeholder="e.g. small cap" autocomplete="off"></label>
   </div>
+  <div id="wlRem" class="hide"></div>
   <div class="kpis" id="kpis"></div>
   <div id="searchRes"></div>
   <div class="board" id="board"></div>
@@ -148,6 +152,14 @@ table.cmp tbody tr:hover{background:var(--soft)}
   <p class="msg">Starts from the AMC's current rates; change what is different.</p>
   <div class="row"><select id="manAmc"></select><button class="btn p" id="bManGo">Start</button><button class="btn" id="bManX">Close</button></div>
 </div></dialog>
+<dialog id="dWl"><div class="dlg">
+  <h2>Whitelist schemes</h2>
+  <p class="msg" id="wlInfo"></p>
+  <p class="msg">Upload a fresh NGEN whitelist export (CSV). It replaces the current list for everyone and resets the 3-month reminder.</p>
+  <div class="drop"><input type="file" id="fWl" accept=".csv,text/csv"></div>
+  <div class="row"><button class="btn p" id="bWlGo">Upload list</button><button class="btn" id="bWlX">Close</button></div>
+  <div id="wlMsg" class="msg" aria-live="polite"></div>
+</div></dialog>
 <dialog id="dRev"><div class="dlg">
   <h2>Review new structures</h2>
   <p class="msg" id="revMsg"></p>
@@ -165,7 +177,10 @@ const addM=(m,k)=>{let y=+m.slice(0,4),n=+m.slice(5)-1+k;y+=Math.floor(n/12);n=(
 const now=new Date();const curM=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 const fmt=(v,d=2)=>v==null||isNaN(v)?'':(+v).toFixed(d);
 const sgn=v=>v>0?'+':'';
-let WL=new Set();const isWL=(c,s)=>WL.has(c+'|'+s);const WLT='<span class="wlt" title="On your whitelist">Whitelist</span>';
+let WL=new Set(),WLM={};function wlDue(){const t=(WLM.uploadedAt||0)*1000;const d=new Date(t);d.setMonth(d.getMonth()+3);return d}const dstr=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+function wlRemind(){const due=wlDue(),late=Date.now()>=due.getTime(),n=Object.values(WLM.schemes||{}).reduce((t,x)=>t+x.length,0);$('nWl').classList.toggle('hide',!late);const r=$('wlRem');r.classList.toggle('hide',!late);if(late)r.innerHTML=`<span>★ <b>Time to update the whitelist.</b> It was last updated ${dstr(new Date(WLM.uploadedAt*1000))} (${n} schemes). Upload a new NGEN export.</span><button class="btn p" id="bWlRem">Update whitelist</button>`;if(late)$('bWlRem').onclick=wlOpen}
+function wlOpen(){const n=Object.values(WLM.schemes||{}).reduce((t,x)=>t+x.length,0);$('wlInfo').innerHTML=`<b>${n} schemes</b> on the list. Last updated ${dstr(new Date((WLM.uploadedAt||0)*1000))}${WLM.by?' by '+esc(WLM.by):''}. Next reminder: <b>${dstr(wlDue())}</b>.`;$('wlMsg').textContent='';$('fWl').value='';$('dWl').showModal()}
+const isWL=(c,s)=>WL.has(c+'|'+s);const WLT='<span class="wlt" title="On your whitelist">Whitelist</span>';
 let BASE=null,EXTRA=[],PEND=[],ME=null,yi=0,M=null,P=null,AUM=10000000,G={};
 const EXCL='Excluded by your choice: LIC MF, Samco, Unifi, Bajaj Finserv, Carnelian; no SIF, GIFT City, PMS or AIF.';
 
@@ -430,7 +445,7 @@ async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-
 function who(){const g=ME.gmail?`<span>Gmail: ${esc(ME.gmailAccount)} connected</span>`:(ME.email===ME.gmailAccount?`<a href="/api/login?gmail=1">Connect Gmail (read-only) for Sync</a>`:`<span>Sync needs ${esc(ME.gmailAccount)} to sign in once and connect Gmail</span>`);
   $('who').innerHTML=`<span>${esc(ME.email)}</span>${g}${ME.lastSync?`<span>Last sync ${esc(new Date(ME.lastSync*1000).toLocaleString())}</span>`:''}<a href="/api/logout">Sign out</a>`;
   const n=$('nPend');n.textContent=PEND.length;n.classList.toggle('hide',!PEND.length)}
-async function load(){const r=await fetch('/api/data');if(r.status===401){$('gate').classList.remove('hide');$('app').classList.add('hide');return}const d=await r.json();BASE=d.baseline;EXTRA=d.extra||[];WL=new Set();for(const [c,xs] of Object.entries((d.whitelist||{}).schemes||{}))for(const x of xs)WL.add(c+'|'+x.name);PEND=d.pending||[];render();who()}
+async function load(){const r=await fetch('/api/data');if(r.status===401){$('gate').classList.remove('hide');$('app').classList.add('hide');return}const d=await r.json();BASE=d.baseline;EXTRA=d.extra||[];WL=new Set();WLM=d.whitelist||{};for(const [c,xs] of Object.entries(WLM.schemes||{}))for(const x of xs)WL.add(c+'|'+x.name);wlRemind();PEND=d.pending||[];render();who()}
 
 /* ---------- Excel export ---------- */
 function pctFmt(ws,hd){const R=XLSX.utils.decode_range(ws['!ref']);hd.forEach((h,ci)=>{if(!/% ?chg|chg %/.test(h))return;for(let r=1;r<=R.e.r;r++){const c=ws[XLSX.utils.encode_cell({r,c:ci})];if(c&&c.t==='n')c.z='0.00%'}});return ws}
@@ -478,6 +493,10 @@ $('bRead').onclick=async()=>{const f=$('fPdf').files[0],m=$('upMsg');if(!f){m.te
   $('pw').value='';$('dUp').close();await load();openReview('Check the rates read from '+f.name+', then save.')};
 $('bMan').onclick=()=>{$('manAmc').innerHTML=Object.keys(BASE.amcs).sort((a,b)=>BASE.amcs[a].name.localeCompare(BASE.amcs[b].name)).map(c=>`<option value="${c}">${esc(BASE.amcs[c].name)}</option>`).join('');$('dMan').showModal()};
 $('bManX').onclick=()=>$('dMan').close();
+$('bWl').onclick=wlOpen;$('bWlX').onclick=()=>$('dWl').close();
+$('bWlGo').onclick=async()=>{const f=$('fWl').files[0],m=$('wlMsg');if(!f){m.textContent='Choose the NGEN CSV file first.';return}m.textContent='Reading the list…';
+  const fd=new FormData();fd.append('file',f);try{const r=await fetch('/api/whitelist',{method:'POST',body:fd});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Error '+r.status));
+  m.innerHTML=`Saved: <b>${j.matched}</b> schemes matched.`+(j.unmatched&&j.unmatched.length?`<br>Not found in the tracker (${j.unmatched.length}), check these names:<br>${j.unmatched.map(esc).join('<br>')}`:'');await load()}catch(e){m.textContent=e.message}};
 $('bManGo').onclick=async()=>{const pv=await post('/api/blank',{amc:$('manAmc').value});const c=pv.amc;const last=MS.slice().reverse().find(m=>G[c][m]);
   if(last){pv.rows=Object.entries(G[c][last].rates).map(([n,r])=>({name:n,match:n,y1:r[0],y2:r[1],bp:r[2],b:r[3],o:r[4],y3:r[5]??r[1],y4:r[6]??r[1]}))}
   PEND=PEND.filter(p=>p.id!==pv.id).concat([pv]);$('dMan').close();openReview('Change the rates that are different, set the month, then save.')};

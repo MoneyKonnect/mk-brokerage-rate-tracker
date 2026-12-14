@@ -8,6 +8,7 @@ import _auth as A, _store as S, _gmail as G, _parser as P, _names as N
 app = Flask(__name__)
 BASE = json.load(open(os.path.join(os.path.dirname(__file__), '_baseline.json')))
 WHITELIST = json.load(open(os.path.join(os.path.dirname(__file__), '_whitelist.json')))   # NGEN whitelist (person, 14 Dec)
+WHITELIST.setdefault('uploadedAt', 1797206400)   # 14 Dec 2026; replaced by an uploaded list in the store
 PASSWORDS = ['ARN263998'] + [p.strip() for p in os.environ.get('PDF_PASSWORDS', '').split(',') if p.strip()]
 LABEL = os.environ.get('GMAIL_LABEL', 'BKG STRUCTURE')
 IGNORE = ('invoice', 'annexure', 'pms', 'sif', 'gift', 'aif', 'nfo', 'factsheet', 'statement', 'presentation')
@@ -75,7 +76,7 @@ def whoami():
 
 @app.get('/api/data')
 def data():
-    return jsonify(baseline=BASE, whitelist=WHITELIST, extra=list(S.hall('structures').values()), pending=sorted(S.hall('pending').values(), key=lambda x: x.get('ts', 0)))
+    return jsonify(baseline=BASE, whitelist=S.get('whitelist') or WHITELIST, extra=list(S.hall('structures').values()), pending=sorted(S.hall('pending').values(), key=lambda x: x.get('ts', 0)))
 
 
 def existing_names(amc):
@@ -221,6 +222,67 @@ def upload():
     pv = preview(f'up_{int(time.time()*1000)}', parsed, {'subject': 'Uploaded file', 'file': f.filename, 'by': me()['email']})
     S.hset('pending', pv['id'], pv)
     return jsonify(pv)
+
+
+
+# ---------- Whitelist upload (NGEN "Compare Export" CSV); reminder to refresh it every 3 months is shown in the tool ----------
+WL_PFX = [('aditya birla', 'ABSL'), ('axis', 'AXIS'), ('bandhan', 'BANDHAN'), ('baroda bnp', 'BBNP'), ('bank of india', 'BOI'),
+          ('canara', 'CANARA'), ('dsp', 'DSP'), ('edelweiss', 'EDEL'), ('franklin', 'FRANKLIN'), ('templeton', 'FRANKLIN'), ('hdfc', 'HDFC'),
+          ('helios', 'HELIOS'), ('hsbc', 'HSBC'), ('icici', 'ICICI'), ('invesco', 'INVESCO'), ('iti ', 'ITI'), ('jm ', 'JM'), ('kotak', 'KOTAK'),
+          ('mahindra', 'MAHINDRA'), ('mirae', 'MIRAE'), ('motilal', 'MOTILAL'), ('nippon', 'NIPPON'), ('pgim', 'PGIM'), ('parag parikh', 'PPFAS'),
+          ('quant', 'QUANT'), ('sbi', 'SBI'), ('sundaram', 'SUNDARAM'), ('tata', 'TATA'), ('union', 'UNION'), ('uti', 'UTI'),
+          ('whiteoak', 'WHITEOAK'), ('360 one', '360ONE'), ('abakkus', 'ABAKKUS')]
+
+
+@app.post('/api/whitelist')
+def whitelist_upload():
+    import csv, io, difflib
+    f = request.files.get('file')
+    if not f:
+        return jsonify(error='Choose the NGEN CSV file first.'), 400
+    text = f.read().decode('utf-8-sig', 'ignore')
+    rows = list(csv.reader(io.StringIO(text)))
+    hi = next((i for i, r in enumerate(rows) if any(c.strip().lower() == 'fund name' for c in r)), None)
+    if hi is None:
+        return jsonify(error='This does not look like an NGEN export: no "Fund Name" column.'), 400
+    fc = [c.strip().lower() for c in rows[hi]].index('fund name')
+    ac = next((i for i, c in enumerate(rows[hi]) if c.strip().lower() == 'amficode'), None)
+    out, miss = {}, []
+    cur = S.get('whitelist') or WHITELIST   # earlier matches (incl. hand-checked ones) win
+    prev = {}
+    for c_, xs in cur.get('schemes', {}).items():
+        for x in xs:
+            for k in (x.get('amfi'), x.get('ngen')):
+                if k:
+                    prev[k] = (c_, x['name'])
+    for r in rows[hi + 1:]:
+        if len(r) <= fc or not r[fc].strip():
+            continue
+        fn = r[fc].strip()
+        clean = re.sub(r'\s*[-–]?\s*(regular|reg)\b.*$', '', fn, flags=re.I)
+        clean = re.sub(r'\s*\((g|growth)\)\s*$', '', clean, flags=re.I).strip(' -')
+        clean = re.sub(r'^icici pru\b(?!dential)', 'ICICI Prudential', clean, flags=re.I)
+        amc = next((c for p_, c in WL_PFX if (clean.lower() + ' ').startswith(p_)), None)
+        hit = None
+        amfi = r[ac].strip() if ac is not None and ac < len(r) else ''
+        if prev.get(amfi) or prev.get(fn):
+            amc, hit = prev.get(amfi) or prev.get(fn)
+        elif amc and amc in BASE['amcs']:
+            ex = existing_names(amc)
+            hit = N.match(amc, [clean], ex).get(clean)
+            if not hit:
+                ks = {N.kk(amc, e): e for e in ex}
+                best = difflib.get_close_matches(N.kk(amc, clean), list(ks), n=1, cutoff=0.8)
+                hit = ks[best[0]] if best else None
+        if hit:
+            out.setdefault(amc, []).append({'name': hit, 'amfi': amfi, 'ngen': fn})
+        else:
+            miss.append(fn)
+    if not out:
+        return jsonify(error='No scheme in this file matched the tracker.', unmatched=miss), 400
+    wl = {'source': f'NGEN export ({f.filename})', 'schemes': out, 'uploadedAt': time.time(), 'by': me()['email'], 'unmatched': miss}
+    S.put('whitelist', wl)
+    return jsonify(matched=sum(len(v) for v in out.values()), unmatched=miss)
 
 
 @app.post('/api/blank')
