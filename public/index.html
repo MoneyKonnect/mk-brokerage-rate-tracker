@@ -95,6 +95,7 @@ body{background:var(--soft)}
 .tiles .tile{border:0;box-shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04)}.tiles .tile:hover{box-shadow:0 0 0 2px var(--pr)}.tile.carry{background:var(--bg);opacity:.75}
 #detail{background:var(--bg);border-radius:12px;padding:18px 16px!important;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 #detail .blk th.num,#detail .blk td.num{width:72px;min-width:72px;max-width:72px;padding-left:4px;padding-right:4px}#detail .blk tbody td:first-child,#detail .blk thead th:first-child{min-width:176px}#detail .blk td:nth-child(2) svg{width:72px}#detail .ctl{box-shadow:none;padding:0}
+table.cmp tbody tr:hover{background:var(--soft)}
 @media(max-width:1100px){.board{grid-template-columns:1fr 1fr}.board .pane:last-child{grid-column:1/-1}}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand small,.side hr{display:none}.side .brand{width:100%;margin-bottom:6px}.nv{width:auto;min-height:38px;font-size:14px}.side .who{width:100%;border:0;margin-top:6px}.board{grid-template-columns:1fr}}
 
@@ -105,6 +106,7 @@ body{background:var(--soft)}
   <div class="brand">MoneyKonnect<small>Brokerage rate tracker</small></div>
   <a class="nv" href="#" data-nav="home"><i>▦</i>Dashboard</a>
   <a class="nv" href="#all" data-nav="all"><i>☰</i>All AMCs</a>
+  <a class="nv" href="#compare" data-nav="cmp"><i>⇄</i>Compare AMCs</a>
   <a class="nv" href="#list-over" data-nav="over"><i>⚑</i>Overdue<span class="badge hide" id="nOver"></span></a>
   <button class="nv" id="bRev"><i>✓</i>Review<span class="badge hide" id="nPend"></span></button>
   <hr>
@@ -267,8 +269,9 @@ function search(){
   el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
 }
 function syncY(){for(let i=0;i<4;i++)$('y'+(i+1)).setAttribute('aria-pressed',yi==i)}
-function route(){const h=location.hash.slice(1);const nv=h.startsWith('list-over')?'over':h==='all'||h.startsWith('amc-')?'all':'home';document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===nv));
+function route(){const h=location.hash.slice(1);const nv=h.startsWith('compare')?'cmp':h.startsWith('list-over')?'over':h==='all'||h.startsWith('amc-')?'all':'home';document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===nv));
   if(h==='all'){CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home();$('allH').scrollIntoView();return}
+  if(h.startsWith('compare')){comparePage(decodeURIComponent(h.slice(8))||'Small Cap');return}
   if(/^list-(amcs|ups|dns|fresh|over)$/.test(h))listPage(h.slice(5));else if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
 function render(){rebuild();fillSel();overdue();route()}
 
@@ -298,6 +301,94 @@ function listPage(k){
     body=`<h3>Structure dated ${ml(M)} (${KD.have.length})</h3>${ul(KD.have,stLi)}<h3 style="margin-top:24px">No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3>${ul(KD.lack,stLi)}`}
   el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='over'?'Monthly AMCs are due by the 7th, quarterly by the 15th of the quarter\'s first month. ':k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}Click a row to open that AMC.</p>${body}`;
   $('bBack').onclick=()=>{location.hash=''};el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv;try{localStorage.setItem('bkg_lv',LV)}catch(_){};listPage(k)});window.scrollTo(0,0);
+}
+
+/* ---------- Compare the same type of scheme across AMCs (type read from the scheme name) ---------- */
+const CATS=[
+['Gold & Silver',/\bgold\b|\bsilver\b|precious metal/],
+['International',/international|global|overseas|off-?shore|\bus\b|u\.s\.|nasdaq|s&p 500|china|europe|asean|japan|taiwan|hang seng|emerging market|world|greater china|fang|nyse/],
+['Retirement & Children',/retirement|pension|child|\bkids?\b/],
+['Overnight',/overnight/],
+['Liquid',/\bliquid\b/],
+['Money Market',/money market|money manager/],
+['Arbitrage',/arbitrage/],
+['Ultra Short Duration',/ultra[ -]?short/],
+['Low Duration',/low duration|treasury advantage/],
+['Floater',/float/],
+['Banking & PSU Debt',/banking (&|and) psu|banking and public sector|psu debt|banking & public/],
+['Corporate Bond',/corporate bond/],
+['Credit Risk',/credit risk/],
+['Target Maturity / Index Debt',/sdl|\bibx\b|bharat bond|target maturity|tbill|t-bill|bond index|psu bond|\baaa\b|g-?sec.*index|gilt.*index|index.*\b20\d\d\b/],
+['Gilt',/gilt|g-?sec|government securit/],
+['Short Duration',/short (term|duration)/],
+['Medium Duration',/medium (term|duration)(?! to)/],
+['Medium to Long Duration',/medium to long/],
+['Long Duration',/long duration/],
+['Dynamic Bond',/dynamic bond|dynamic term|dynamic debt/],
+['ELSS (tax saver)',/elss|tax ?saver|tax saving|long term equity|tax relief|taxsaver/],
+['Index Fund / ETF',/\bindex\b|\bnifty\b|\bsensex\b|\betf\b|\bbse\b/],
+['Fund of Funds',/fund of fund|\bfof\b/],
+['Balanced Advantage',/balanced? advantage|dynamic asset|dynamic equity|asset allocator/],
+['Multi Asset',/multi[ -]?asset/],
+['Aggressive Hybrid',/aggressive hybrid|equity hybrid|hybrid equity|aggressive plan|aggressive$|equity & debt|balanced fund/],
+['Conservative Hybrid',/conservative hybrid|regular savings|debt hybrid|monthly income|conservative plan|hybrid conservative/],
+['Balanced Hybrid',/balanced hybrid/],
+['Equity Savings',/equity savings/],
+['Large & Mid Cap',/large ?(&|and) ?mid|emerging equit/],
+['Small Cap',/small ?cap/],
+['Mid Cap',/mid ?cap/],
+['Large Cap',/large ?cap|bluechip|blue chip|top 100|front ?line|\bbluechip/],
+['Flexi Cap',/flexi ?cap|flexicap/],
+['Multi Cap',/multi[ -]?cap/],
+['Focused',/focus/],
+['Value',/\bvalue\b/],
+['Contra',/contra/],
+['Dividend Yield',/dividend yield/],
+['Banking & Financial Services',/bank|financial|fin\. serv|finserv|bfsi/],
+['Healthcare & Pharma',/health|pharma/],
+['Technology & Digital',/technolog|digital|\btech\b|teck|internet/],
+['Consumption',/consum|fmcg|brand/],
+['Infrastructure',/infra|build india|tiger|t\.i\.g\.e\.r/],
+['Conglomerate',/conglomerate/],
+['Defence',/defen[cs]e/],
+['Manufacturing',/manufactur|make in india/],
+['Business Cycle',/business cycle/],
+['PSU Equity',/\bpsu\b|public sector/],
+['Energy & Resources',/energy|natural resource|power|commodit/],
+['Transport & Auto',/transport|logistic|auto/],
+['Innovation',/innovat/],
+['MNC',/\bmnc\b|multinational/],
+['ESG',/esg|sustainab/],
+['Quant & Factor',/quant|factor|momentum|quality|low vol|alpha/],
+['Housing & Realty',/housing|realty|real estate/],
+['Services',/services/],
+['Special Situations / Opportunities',/special (situation|opportunit)|india opportunit|opportunities fund$/],
+];
+function catOf(n){const l=n.toLowerCase();for(const [k,r] of CATS)if(r.test(l))return k;return 'Other'}
+let CMPV='all';try{CMPV=localStorage.getItem('bkg_cmpv')||'all'}catch(_){}
+function comparePage(cat){
+  CUR=null;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
+  const all={};for(const c in BASE.amcs){const g=G[c][M];if(!g)continue;const pg=G[c][P];
+    for(const s in g.rates){const k=catOf(s),n=val(c,g.rates[s]),o=pg&&pg.rates[s]?val(c,pg.rates[s]):null;if(n==null)continue;
+      (all[k]=all[k]||[]).push({c,amc:BASE.amcs[c].name,s,n,o,d:o==null?null:+(n-o).toFixed(4),car:!g.actual})}}
+  const order=CATS.map(x=>x[0]).concat('Other').filter(k=>all[k]);if(!all[cat])cat=order.includes('Small Cap')?'Small Cap':order[0];
+  let rows=(all[cat]||[]).slice();const nch=rows.filter(r=>r.d).length;if(CMPV==='chg')rows=rows.filter(r=>r.d);
+  rows.sort((a,b)=>b.n-a.n||a.amc.localeCompare(b.amc));
+  const vs=rows.map(r=>r.n),avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0;
+  const yr=BASE.amcs&&YL[yi]+' year trail';
+  el.innerHTML=`<h1>Compare AMCs: ${esc(cat)}</h1><p class="sub">Every AMC's ${esc(cat)} scheme side by side, highest rate first. ${yr}, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Scheme type is read from the scheme name. * = no new structure that month, rate carried forward. Click a row to open that AMC.</p>
+  <div class="ctl"><label>Scheme type <select id="cmpCat">${order.map(k=>`<option ${k===cat?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
+  <label>Month <select id="cmpM">${MS.map(m=>`<option value="${m}" ${m===M?'selected':''}>${ml(m)}</option>`).join('')}</select></label>
+  <div class="seg" role="group" aria-label="Trail year">${YL.map((l,i)=>`<button data-cy="${i}" aria-pressed="${yi==i}">${l} yr</button>`).join('')}</div>
+  <div class="seg" role="group" aria-label="Which schemes"><button data-cv="all" aria-pressed="${CMPV==='all'}">All schemes</button><button data-cv="chg" aria-pressed="${CMPV==='chg'}">Only changed (${nch})</button></div></div>
+  <p class="note" style="margin:12px 0 4px">${rows.length} scheme${rows.length==1?'':'s'}${rows.length?` · highest ${fmt(vs[0])} (${esc(rows[0].amc)}) · lowest ${fmt(vs[vs.length-1])} (${esc(rows[rows.length-1].amc)}) · average ${fmt(avg)}`:''}</p>
+  <div class="scroll"><table class="stack cmp"><thead><tr><th class="num">#</th><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">Change pp</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-c="${r.c}" style="cursor:pointer"><td class="num" data-l="#">${i+1}</td><td data-l="AMC"><b>${esc(r.amc)}</b></td><td data-l="Scheme">${esc(r.s)}</td><td class="num" data-l="${ml(P)}">${fmt(r.o)}</td><td class="num${r.car?' car':''}" data-l="${ml(M)}">${fmt(r.n)}${r.car?'*':''}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}" data-l="Change pp">${r.d==null?'':r.d?(r.d>0?'▲ ':'▼ ')+sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="6">No scheme changed in this type this month.</td></tr>'}</tbody></table></div>`;
+  $('cmpCat').onchange=e=>{location.hash='compare-'+encodeURIComponent(e.target.value)};
+  $('cmpM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selM').value=M;$('selP').value=P;comparePage(cat)};
+  el.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{yi=+b.dataset.cy;syncY();comparePage(cat)});
+  el.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{CMPV=b.dataset.cv;try{localStorage.setItem('bkg_cmpv',CMPV)}catch(_){};comparePage(cat)});
+  el.querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.hash='amc-'+tr.dataset.c.toLowerCase()};
+  window.scrollTo(0,0);
 }
 $('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='amc-'+t.dataset.c.toLowerCase()};
 window.addEventListener('hashchange',route);
