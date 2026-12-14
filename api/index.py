@@ -122,14 +122,18 @@ def sync():
     q = f'label:"{LABEL}" ' + (f'after:{int(last) - 3 * 86400}' if last else 'newer_than:30d')
     ids = [i for i in G.list_ids(tok, q, 100) if i not in seen]
     added, ignored = [], []
+    t0, done = time.time(), 0
     for mid in ids[:PER_CALL]:
+        if done and time.time() - t0 > 35:   # many PDFs in one call: stop early, the rest come in the next call
+            break
+        done += 1
         m = G.message(tok, mid)
         src = {'subject': m['subject'], 'from': m['from'], 'date': m['date'], 'gmailId': mid}
         if any(w in m['subject'].lower() for w in IGNORE):
             S.hset('seen', mid, {'ignored': m['subject'], 'at': time.time()}); ignored.append(m['subject']); continue
         pdfs = [a for a in m['attachments'] if a[0].lower().endswith('.pdf') or 'pdf' in a[1]]
         if pdfs:
-            for i, (fn, _mt, aid) in enumerate(pdfs[:3]):
+            for i, (fn, _mt, aid) in enumerate(pdfs[:12]):
                 try:
                     parsed = P.parse_pdf(G.attachment(tok, mid, aid), PASSWORDS)
                 except ValueError as e:
@@ -140,7 +144,7 @@ def sync():
             pv = preview(mid + '_t', P.parse_text(m['text'], m.get('html', ''), m['subject']), {**src, 'file': '(email text)'})
             S.hset('pending', pv['id'], pv); added.append(pv['id'])
         S.hset('seen', mid, {'at': time.time()})
-    more = len(ids) > PER_CALL
+    more = len(ids) > done
     if not more:
         S.put('last_sync', time.time())
     return jsonify(added=len(added), ignored=ignored, more=more)
