@@ -209,7 +209,7 @@ function changes(code,m,p){
 function overdue(){
   const now_=[],past=[];const day=now.getDate();
   for(const c in BASE.amcs){const a=BASE.amcs[c],ss=snapsOf(c);const has=m=>ss.some(s=>s.month===m);
-    if(a.freq==='monthly'){if(day>7&&!has(curM))now_.push([a.name,ml(curM)+' structure not received (due by 7th)',c,ml(curM)]);
+    if(a.freq==='monthly'){if(day>5&&!has(curM))now_.push([a.name,ml(curM)+' structure not received (due by 5th)',c,ml(curM)]);
       const miss=MS.filter(m=>m<curM&&!has(m));if(miss.length)past.push([a.name,'no structure for '+miss.map(ml).join(', '),c])}
     else if(a.freq==='quarterly'){const qs=m=>addM(m,-((+m.slice(5)-1)%3));const q=qs(curM);
       if((curM>q||day>15)&&!ss.some(s=>s.month>=q&&s.month<=curM))now_.push([a.name,'quarter from '+ml(q)+' not received (due by 15th of its first month)',c,ml(q).slice(0,3)+'–'+ml(addM(q,2)).slice(0,3)+' quarter']);
@@ -218,7 +218,7 @@ function overdue(){
   // months that were received but are not separate snapshots: Abakkus Apr file covers Apr-Jun (person, 14 Dec); Mahindra Apr-Jun file left out on purpose
   const GOT={ABAKKUS:['2026-05'],MAHINDRA:['2026-04','2026-05','2026-06']};
   const due=[];for(const c in BASE.amcs){const a=BASE.amcs[c],full=snapsOf(c).filter(s=>!s.partial&&!/only\)/.test(s.label||'')).map(s=>s.month).concat(GOT[c]||[]),ps=[];
-    if(a.freq==='monthly'){for(let m='2026-04';m<=curM;m=addM(m,1))if(!full.includes(m)&&(m<curM||day>7))ps.push([m,fm(m)])}
+    if(a.freq==='monthly'){for(let m='2026-04';m<=curM;m=addM(m,1))if(!full.includes(m)&&(m<curM||day>5))ps.push([m,fm(m)])}
     else if(a.freq==='quarterly'){const q0=addM(curM,-((+curM.slice(5)-1)%3));
       for(let m='2026-04';m<=q0;m=addM(m,3)){const e=addM(m,2),inq=full.filter(x=>x>=m&&x<=e).sort();if(m===q0&&!(curM>q0||day>15))continue;
         if(!inq.length)ps.push([m,fm(m)+'-'+fm(e)]);else if(inq[0]>m){const l=addM(inq[0],-1);ps.push([m,l===m?fm(m):fm(m)+'-'+fm(l)])}}}
@@ -328,7 +328,7 @@ function listPage(k){
     body=`<div class="scroll"><table class="stack reqt"><thead><tr><th>AMC</th><th>Structure missing for</th><th></th></tr></thead><tbody>${OV.due.map(x=>`<tr><td data-l="AMC"><a href="#amc-${x.c.toLowerCase()}" style="color:var(--ink);font-weight:600">${esc(x.name)}</a>${x.now?' <span class="otag">due now</span>':''}<small style="display:block;color:var(--mute)">${x.freq}</small></td><td data-l="Missing">${esc(x.ps.map(p=>p[1]+' '+p[0].slice(0,4)).join(', '))}</td><td style="text-align:right"><button class="btn p" data-req="${x.c}">✉ Request</button></td></tr>`).join('')||'<tr><td colspan="3">Nothing is due.</td></tr>'}</tbody></table></div>`}
   else{t=`${KD.have.length} / ${KD.have.length+KD.lack.length} AMCs with a structure dated ${ml(M)}`;
     body=`<h3>Structure dated ${ml(M)} (${KD.have.length})</h3>${ul(KD.have,stLi)}<h3 style="margin-top:24px">No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3>${ul(KD.lack,stLi)}`}
-  el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='over'?'Monthly AMCs are due by the 7th, quarterly by the 15th of the quarter\'s first month. Request opens a Gmail email to that AMC with your standard text and the missing months filled in; nothing is sent until you press Send in Gmail. ':k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}${k==='over'?'':'Click a row to open that AMC.'}</p>${body}`;
+  el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='over'?'Monthly AMCs show as pending from the 6th if not received by the 5th, quarterly by the 15th of the quarter\'s first month. Request opens a Gmail email to that AMC with your standard text and the missing months filled in; nothing is sent until you press Send in Gmail. ':k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}${k==='over'?'':'Click a row to open that AMC.'}</p>${body}`;
   $('bBack').onclick=()=>{location.hash=''};if($('lsort'))$('lsort').onchange=e=>{LSORT=e.target.value;try{localStorage.setItem('bkg_lsort',LSORT)}catch(_){};listPage(k)};el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv;try{localStorage.setItem('bkg_lv',LV)}catch(_){};listPage(k)});window.scrollTo(0,0);
 }
 
