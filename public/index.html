@@ -9,7 +9,7 @@
    IDEA: the AMC rate card / rate sheet a distributor pins up, with this month's moves marked in ink.
    PICTURE: the movers board — two ranked bar lists, increases in green, cuts in carmine — beside the month picker.
    COLOUR and TYPE: white ground, ink #10131a, prussian #0b4f8a for actions, green #1a7f37 up, carmine #c1121f down. Literata for titles and figures, Inter for UI.
-   LAYOUT: header with finding + actions; overdue strip; movers board; AMC tiles; detail view by hash; search. */
+   LAYOUT (14 Dec, layout A): navy sidebar with nav + actions; main = finding, controls, KPI cards, increases | cuts | overdue panes, AMC tiles; detail and list pages by hash. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaee);--mute:light-dark(#5b6270,#9aa1ad);--line:light-dark(#e3e5ea,#262b34);--soft:light-dark(#f5f6f8,#171b22);--pr:light-dark(#0b4f8a,#6aa8e0);--up:light-dark(#1a7f37,#4cc06d);--dn:light-dark(#c1121f,#ff6b6b);--upbg:light-dark(#e7f4eb,#14301d);--dnbg:light-dark(#fbe9ea,#3a1719);--warn:light-dark(#fff4e5,#3a2a12)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -66,19 +66,57 @@ textarea{width:100%;min-height:110px;font:14px/1.4 Inter,sans-serif;border:1px s
 .card select.m{max-width:320px;min-height:36px}
 .card .w{background:var(--warn);border-radius:8px;padding:8px 10px;font-size:14px;margin:8px 0}
 #gate{max-width:520px;margin:12vh auto;text-align:center}
+/* Sidebar app layout (14 Dec redesign, layout A) */
+body{background:var(--soft)}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:#0b2545;color:#cbd5e1;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.side .brand{color:#fff;font:600 18px/1.2 Literata,Georgia,serif;padding:0 10px}.side .brand small{display:block;font:400 12px Inter,sans-serif;color:#8da2c0;margin:4px 0 22px}
+.nv{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;padding:0 12px;border-radius:8px;color:#cbd5e1;text-decoration:none;background:none;border:0;font:500 15px Inter,sans-serif;cursor:pointer;text-align:left}
+.nv:hover{background:#13315c;color:#fff}.nv.on{background:#1d4e89;color:#fff}.nv:disabled{opacity:.6}.nv i{font-style:normal;width:18px;text-align:center}
+.nv .badge{margin-left:auto}.side hr{border:0;border-top:1px solid #1e3a63;margin:12px 4px}
+.side .who{flex-direction:column;align-items:flex-start;justify-content:flex-start;margin:auto 0 0;padding:12px 10px 0;border-top:1px solid #1e3a63;color:#8da2c0;font-size:12px;gap:4px}.side .who a{color:#bfd3ee}
+.mainc{padding:clamp(16px,2.4vw,28px) clamp(16px,2.6vw,32px);max-width:1360px;width:100%}
+.mainc .band{padding:0;max-width:none}
+.topbar h1{font-size:clamp(24px,2.6vw,32px)}
+.ctl{background:var(--bg);border-radius:12px;padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.kpi{border:0;border-radius:12px;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04);padding:16px;display:flex;gap:14px;align-items:center}
+.kpi:hover{box-shadow:0 2px 14px rgba(0,0,0,.10)}.kpi .ic{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:700}
+.kpi .fig-n{font-size:30px}.kpi .vl{display:block;font-size:13px;color:var(--pr);margin-top:2px;font-weight:500}
+.kpi:hover span.vl{text-decoration:underline}.kpi:hover span{text-decoration:none}
+.board{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(260px,.75fr);gap:14px;align-items:start}
+.pane{background:var(--bg);border-radius:12px;padding:16px 18px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04)}.pane h2{font-size:19px;margin-bottom:6px}
+.mvp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mvp .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.mvp small{display:block;color:var(--mute);font-weight:400}
+.pill{border-radius:99px;padding:3px 10px;font-weight:600;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}.pill.up{background:var(--upbg)}.pill.dn{background:var(--dnbg)}
+.ovr{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--ink);text-decoration:none}.ovr:hover b{text-decoration:underline}
+.otag{font-size:12px;background:var(--warn);color:light-dark(#92400e,#fbbf24);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.more{display:inline-block;margin-top:10px;font-size:13px;color:var(--pr)}
+.tiles .tile{border:0;box-shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04)}.tiles .tile:hover{box-shadow:0 0 0 2px var(--pr)}.tile.carry{background:var(--bg);opacity:.75}
+#detail{background:var(--bg);border-radius:12px;padding:18px 16px!important;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+#detail .blk th.num,#detail .blk td.num{width:72px;min-width:72px;max-width:72px;padding-left:4px;padding-right:4px}#detail .blk tbody td:first-child,#detail .blk thead th:first-child{min-width:176px}#detail .blk td:nth-child(2) svg{width:72px}#detail .ctl{box-shadow:none;padding:0}
+@media(max-width:1100px){.board{grid-template-columns:1fr 1fr}.board .pane:last-child{grid-column:1/-1}}
+@media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand small,.side hr{display:none}.side .brand{width:100%;margin-bottom:6px}.nv{width:auto;min-height:38px;font-size:14px}.side .who{width:100%;border:0;margin-top:6px}.board{grid-template-columns:1fr}}
+
 </style></head><body>
 <div id="gate" class="band hide"><h1>Brokerage rate tracker</h1><p class="sub" style="margin:12px auto 24px">MoneyKonnect internal tool. Sign in with your @moneykonnect.in Google account.</p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/login">Sign in with Google</a></div>
-<div id="app" class="hide">
-<header class="band" style="padding-bottom:8px">
+<div id="app" class="hide shell">
+<nav class="side" aria-label="Main">
+  <div class="brand">MoneyKonnect<small>Brokerage rate tracker</small></div>
+  <a class="nv" href="#" data-nav="home"><i>▦</i>Dashboard</a>
+  <a class="nv" href="#all" data-nav="all"><i>☰</i>All AMCs</a>
+  <a class="nv" href="#list-over" data-nav="over"><i>⚑</i>Overdue<span class="badge hide" id="nOver"></span></a>
+  <button class="nv" id="bRev"><i>✓</i>Review<span class="badge hide" id="nPend"></span></button>
+  <hr>
+  <button class="nv" id="bSync"><i>⟳</i><span>Sync from Gmail</span></button>
+  <button class="nv" id="bUp"><i>⇪</i>Upload PDF</button>
+  <button class="nv" id="bMan"><i>✎</i>Enter by hand</button>
+  <button class="nv" id="bXl"><i>⇩</i><span>Export Excel</span></button>
   <div class="who" id="who"></div>
-  <div class="top">
-  <div><h1 id="finding">Brokerage rate tracker</h1><p class="sub" id="subline">Loading data…</p></div>
-  <div class="acts"><button class="btn p" id="bSync">Sync from Gmail</button><button class="btn" id="bRev">Review<span class="badge hide" id="nPend"></span></button><button class="btn" id="bUp">Upload PDF</button><button class="btn" id="bMan">Enter by hand</button><button class="btn" id="bXl">Export Excel</button></div>
-  </div>
-</header>
-<main>
-<section class="band" id="home" style="padding-top:0">
-  <div id="overdue"></div>
+</nav>
+<main class="mainc">
+<section class="band" id="home">
+  <div class="topbar"><h1 id="finding">Brokerage rate tracker</h1><p class="sub" id="subline">Loading data…</p></div>
   <div class="ctl">
     <label>Month <select id="selM"></select></label><label>compared with <select id="selP"></select></label>
     <div class="seg" role="group" aria-label="Trail year"><button id="y1" aria-pressed="true">1st yr</button><button id="y2" aria-pressed="false">2nd yr</button><button id="y3" aria-pressed="false">3rd yr</button><button id="y4" aria-pressed="false">4th yr</button></div>
@@ -87,8 +125,8 @@ textarea{width:100%;min-height:110px;font:14px/1.4 Inter,sans-serif;border:1px s
   <div class="kpis" id="kpis"></div>
   <div id="searchRes"></div>
   <div class="board" id="board"></div>
-  <h2 style="margin-top:32px">All AMCs</h2>
-  <p class="note">Grey tile = no new structure this month, rates carried forward. Click an AMC for every scheme.</p>
+  <h2 style="margin-top:32px" id="allH">All AMCs</h2>
+  <p class="note">Faded tile = no new structure this month, rates carried forward. Click an AMC for every scheme.</p>
   <div class="tiles" id="tiles"></div>
 </section>
 <section class="band hide" id="detail"></section>
@@ -152,14 +190,12 @@ function changes(code,m,p){
 function overdue(){
   const now_=[],past=[];const day=now.getDate();
   for(const c in BASE.amcs){const a=BASE.amcs[c],ss=snapsOf(c);const has=m=>ss.some(s=>s.month===m);
-    if(a.freq==='monthly'){if(day>7&&!has(curM))now_.push([a.name,ml(curM)+' structure not received (due by 7th)']);
-      const miss=MS.filter(m=>m<curM&&!has(m));if(miss.length)past.push([a.name,'no structure for '+miss.map(ml).join(', ')])}
+    if(a.freq==='monthly'){if(day>7&&!has(curM))now_.push([a.name,ml(curM)+' structure not received (due by 7th)',c,ml(curM)]);
+      const miss=MS.filter(m=>m<curM&&!has(m));if(miss.length)past.push([a.name,'no structure for '+miss.map(ml).join(', '),c])}
     else if(a.freq==='quarterly'){const qs=m=>addM(m,-((+m.slice(5)-1)%3));const q=qs(curM);
-      if((curM>q||day>15)&&!ss.some(s=>s.month>=q&&s.month<=curM))now_.push([a.name,'quarter from '+ml(q)+' not received (due by 15th of its first month)']);
-      const miss=[];for(let m='2026-04';m<q;m=addM(m,3))if(!ss.some(s=>s.month>=m&&s.month<=addM(m,2)))miss.push(ml(m).slice(0,3)+'–'+ml(addM(m,2)));if(miss.length)past.push([a.name,'no structure for quarter '+miss.join(', ')])}}
-  const el=$('overdue');if(!now_.length&&!past.length){el.innerHTML='';return}
-  el.innerHTML=`<div class="warn"><b>${now_.length} structure${now_.length==1?'':'s'} overdue now</b>${now_.length?'<ul>'+now_.map(x=>`<li><b>${esc(x[0])}</b>: ${esc(x[1])}</li>`).join('')+'</ul>':''}
-  ${past.length?`<details><summary>${past.length} AMCs missed an earlier structure (rates carried forward)</summary><ul>${past.map(x=>`<li>${esc(x[0])}: ${esc(x[1])}</li>`).join('')}</ul></details>`:''}</div>`;
+      if((curM>q||day>15)&&!ss.some(s=>s.month>=q&&s.month<=curM))now_.push([a.name,'quarter from '+ml(q)+' not received (due by 15th of its first month)',c,ml(q).slice(0,3)+'–'+ml(addM(q,2)).slice(0,3)+' quarter']);
+      const miss=[];for(let m='2026-04';m<q;m=addM(m,3))if(!ss.some(s=>s.month>=m&&s.month<=addM(m,2)))miss.push(ml(m).slice(0,3)+'–'+ml(addM(m,2)));if(miss.length)past.push([a.name,'no structure for quarter '+miss.join(', '),c])}}
+  OV={now:now_,past};const n=$('nOver');n.textContent=now_.length;n.classList.toggle('hide',!now_.length);
 }
 function fillSel(){
   const opts=MS.map(m=>`<option value="${m}">${ml(m)}</option>`).join('');
@@ -167,6 +203,7 @@ function fillSel(){
   if(!M||!MS.includes(M)){let last=MS[0];for(const m of MS)if(m<=curM&&Object.keys(G).some(c=>G[c][m]&&G[c][m].actual))last=m;M=last}
   if(!P||P>=M)P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selM').value=M;$('selP').value=P;
 }
+const KI={amcs:['🏦','background:light-dark(#dbeafe,#16305a)',''],ups:['▲','background:var(--upbg);color:var(--up)','up'],dns:['▼','background:var(--dnbg);color:var(--dn)','dn'],fresh:['📄','background:var(--warn)','']};
 function home(){
   const rows=[];let up=0,dn=0,amcCh=0;const tiles=[];KD={amcs:[],ups:[],dns:[],have:[],lack:[]};
   for(const c of Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name))){
@@ -184,10 +221,11 @@ function home(){
   const tot=Object.keys(BASE.amcs).length;
   const fresh=Object.keys(G).filter(c=>G[c][M]&&G[c][M].actual).length;
   for(const c of Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name))){const g=G[c][M];(g&&g.actual?KD.have:KD.lack).push({c,name:BASE.amcs[c].name,label:g?g.label:'no structure yet'})}
-  $('kpis').innerHTML=[[amcCh,'AMCs changed rates','amcs'],[up,'schemes up','ups'],[dn,'schemes down','dns'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M),'fresh']].map(k=>`<a class="kpi" href="#list-${k[2]}" title="Open the full list"><div class="fig-n">${esc(k[0])}</div><span>${esc(k[1])}</span></a>`).join('');
-  const top=(arr,cls)=>{const mx=Math.max(...arr.map(x=>Math.abs(x.d)),0.01);return arr.slice(0,10).map(x=>`<div class="mv"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><div class="bar" style="width:${Math.max(4,Math.abs(x.d)/mx*100)}%;background:var(--${cls})"></div><div class="num ${cls}">${sgn(x.d)}${fmt(x.d)}</div></div>`).join('')||'<p class="note">None this month.</p>'};
+  $('kpis').innerHTML=[[amcCh,'AMCs changed rates','amcs'],[up,'schemes up','ups'],[dn,'schemes down','dns'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M),'fresh']].map(k=>`<a class="kpi" href="#list-${k[2]}" title="Open the full list"><span class="ic" style="${KI[k[2]][1]}">${KI[k[2]][0]}</span><span><span class="fig-n ${KI[k[2]][2]}" style="display:block;color:var(--${KI[k[2]][2]||'ink'})">${esc(k[0])}</span><span>${esc(k[1])}</span><span class="vl">View list →</span></span></a>`).join('');
+  const top=(arr,cls)=>arr.slice(0,8).map(x=>`<a class="mvp" style="color:inherit;text-decoration:none" href="#amc-${x.c.toLowerCase()}"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><span class="pill ${cls}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span></a>`).join('')||'<p class="note">None this month.</p>';
   const ups=rows.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),dns=rows.filter(x=>x.d<0).sort((a,b)=>a.d-b.d);KD.ups=ups;KD.dns=dns;
-  $('board').innerHTML=`<div><h2>Biggest increases</h2>${top(ups,'up')}</div><div><h2>Biggest cuts</h2>${top(dns,'dn')}</div>`;
+  const ovp=OV.now.length?OV.now.map(x=>`<a class="ovr" href="#amc-${x[2].toLowerCase()}"><b>${esc(x[0])}</b><span class="otag">${esc(x[3])}</span></a>`).join(''):'<p class="note">Nothing overdue right now.</p>';
+  $('board').innerHTML=`<div class="pane"><h2>Biggest increases</h2>${top(ups,'up')}${ups.length>8?`<a class="more" href="#list-ups">All ${ups.length} increases →</a>`:''}</div><div class="pane"><h2>Biggest cuts</h2>${top(dns,'dn')}${dns.length>8?`<a class="more" href="#list-dns">All ${dns.length} cuts →</a>`:''}</div><div class="pane"><h2>⚑ Overdue structures</h2>${ovp}${OV.past.length?`<a class="more" href="#list-over">${OV.past.length} AMCs missed an earlier structure →</a>`:''}</div>`;
   search();
 }
 function spark(c,s){
@@ -229,14 +267,16 @@ function search(){
   el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
 }
 function syncY(){for(let i=0;i<4;i++)$('y'+(i+1)).setAttribute('aria-pressed',yi==i)}
-function route(){const h=location.hash.slice(1);if(/^list-(amcs|ups|dns|fresh)$/.test(h))listPage(h.slice(5));else if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
+function route(){const h=location.hash.slice(1);const nv=h.startsWith('list-over')?'over':h==='all'||h.startsWith('amc-')?'all':'home';document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===nv));
+  if(h==='all'){CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home();$('allH').scrollIntoView();return}
+  if(/^list-(amcs|ups|dns|fresh|over)$/.test(h))listPage(h.slice(5));else if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
 function render(){rebuild();fillSel();overdue();route()}
 
 $('selM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selP').value=P;route()};
 $('selP').onchange=e=>{P=e.target.value;route()};
 for(let i=0;i<4;i++)$('y'+(i+1)).onclick=()=>{yi=i;syncY();route()};
 $('q').oninput=search;
-let KD={amcs:[],ups:[],dns:[],have:[],lack:[]};
+let KD={amcs:[],ups:[],dns:[],have:[],lack:[]},OV={now:[],past:[]};
 function listPage(k){
   home();CUR=null;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
   const vs=`${YL[yi]} year trail, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Change the month on the main page.`;let t='',body='';
@@ -248,9 +288,11 @@ function listPage(k){
   if(k==='amcs'){t=`${KD.amcs.length} AMCs changed rates`;body=ul(KD.amcs,amcLi)}
   else if(k==='ups'){t=`${KD.ups.length} schemes up`;body=ul(KD.ups,schLi)}
   else if(k==='dns'){t=`${KD.dns.length} schemes down`;body=ul(KD.dns,schLi)}
+  else if(k==='over'){const oL=x=>L(x[2],`<span>${esc(x[0])}</span><span class="note">${esc(x[1])}</span>`);t=`${OV.now.length} structure${OV.now.length==1?'':'s'} overdue now`;
+    body=ul(OV.now,oL)+`<h3 style="margin-top:24px">Missed an earlier structure, rates carried forward (${OV.past.length})</h3>`+ul(OV.past,oL)}
   else{t=`${KD.have.length} / ${KD.have.length+KD.lack.length} AMCs with a structure dated ${ml(M)}`;
     body=`<h3>Structure dated ${ml(M)} (${KD.have.length})</h3>${ul(KD.have,stLi)}<h3 style="margin-top:24px">No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3>${ul(KD.lack,stLi)}`}
-  el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}Click a row to open that AMC.</p>${body}`;
+  el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='over'?'Monthly AMCs are due by the 7th, quarterly by the 15th of the quarter\'s first month. ':k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}Click a row to open that AMC.</p>${body}`;
   $('bBack').onclick=()=>{location.hash=''};window.scrollTo(0,0);
 }
 $('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='amc-'+t.dataset.c.toLowerCase()};
@@ -267,7 +309,7 @@ async function load(){const r=await fetch('/api/data');if(r.status===401){$('gat
 /* ---------- Excel export ---------- */
 function pctFmt(ws,hd){const R=XLSX.utils.decode_range(ws['!ref']);hd.forEach((h,ci)=>{if(!/% ?chg|chg %/.test(h))return;for(let r=1;r<=R.e.r;r++){const c=ws[XLSX.utils.encode_cell({r,c:ci})];if(c&&c.t==='n')c.z='0.00%'}});return ws}
 $('bXl').onclick=()=>{
-  if(!window.XLSX){$('bXl').textContent='Export library did not load';return}
+  if(!window.XLSX){$('bXl').lastChild.textContent='Export failed to load';return}
   const wb=XLSX.utils.book_new();const names=Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name));
   const keep=yi;const chg=[['AMC','Scheme','Month','vs',...YL.flatMap(l=>[l+' yr prev',l+' yr new',l+' yr chg pp']),'Source']];
   for(const c of names){const g=G[c];for(let i=1;i<MS.length;i++){const m=MS[i],p=MS[i-1];if(!g[m]||!g[p]||!g[m].actual)continue;
@@ -296,11 +338,11 @@ $('bXl').onclick=()=>{
 
 /* ---------- Sync, upload, manual entry, review ---------- */
 $('bSync').onclick=async()=>{
-  const b=$('bSync');if(!ME.gmail){$('revMsg').textContent=ME.email===ME.gmailAccount?'Connect Gmail first (link at the top right).':'Sync needs '+ME.gmailAccount+' to sign in once and click "Connect Gmail".';$('revList').innerHTML='';$('dRev').showModal();return}
+  const b=$('bSync');if(!ME.gmail){$('revMsg').textContent=ME.email===ME.gmailAccount?'Connect Gmail first (link at the bottom left).':'Sync needs '+ME.gmailAccount+' to sign in once and click "Connect Gmail".';$('revList').innerHTML='';$('dRev').showModal();return}
   b.disabled=true;let added=0,ign=[];
-  try{for(let i=0;i<20;i++){b.textContent='Syncing…'+(added?` ${added} found`:'');const r=await post('/api/sync',{});added+=r.added;ign=ign.concat(r.ignored||[]);if(!r.more)break}
+  try{for(let i=0;i<20;i++){b.lastChild.textContent='Syncing…'+(added?` ${added} found`:'');const r=await post('/api/sync',{});added+=r.added;ign=ign.concat(r.ignored||[]);if(!r.more)break}
     await load();openReview(added?`${added} new structure file${added>1?'s':''} read from Gmail. Check and save each one.`:'No new structure emails in the BKG STRUCTURE label.'+(ign.length?` Skipped ${ign.length} non-structure email(s).`:''));
-  }catch(e){openReview('Sync failed: '+e.message)}finally{b.disabled=false;b.textContent='Sync from Gmail'}
+  }catch(e){openReview('Sync failed: '+e.message)}finally{b.disabled=false;b.lastChild.textContent='Sync from Gmail'}
 };
 $('bRev').onclick=()=>openReview(PEND.length?'':'Nothing waiting for review.');$('bRevX').onclick=()=>$('dRev').close();
 $('bUp').onclick=()=>{$('upMsg').textContent='';$('dUp').showModal()};$('bCancel').onclick=()=>$('dUp').close();
