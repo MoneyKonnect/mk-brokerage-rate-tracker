@@ -54,3 +54,12 @@ def message(tok, mid):
 def attachment(tok, mid, att_id):
     j = _get(tok, f'/messages/{mid}/attachments/{att_id}')
     return base64.urlsafe_b64decode(j['data'])
+
+
+def headers(tok, mid):
+    """Only the address and subject headers of one message (metadata, no body)."""
+    r = requests.get(API + '/messages/' + mid, headers={'Authorization': 'Bearer ' + tok}, timeout=30,
+                     params=[('format', 'metadata')] + [('metadataHeaders', h) for h in ('From', 'To', 'Cc', 'Subject', 'Date')])
+    r.raise_for_status()
+    j = r.json()
+    return {h['name'].lower(): h['value'] for h in j.get('payload', {}).get('headers', [])} | {'internalDate': int(j.get('internalDate', 0))}

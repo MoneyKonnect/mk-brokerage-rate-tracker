@@ -1,5 +1,5 @@
 """Brokerage rate tracker API (Flask on Vercel Python runtime)."""
-import json, os, sys, time
+import json, os, re, sys, time
 from urllib.parse import urlparse
 sys.path.insert(0, os.path.dirname(__file__))
 from flask import Flask, request, jsonify, redirect, make_response
@@ -148,6 +148,55 @@ def sync():
     if not more:
         S.put('last_sync', time.time())
     return jsonify(added=len(added), ignored=ignored, more=more)
+
+
+
+# ---------- "Request" button: who to write to for a due structure (read-only Gmail lookup; the tool never sends) ----------
+AMC_DOMAINS = {
+    '360ONE': ['360.one'], 'ABAKKUS': ['abakkusinvest.com'], 'ABSL': ['adityabirlacapital.com'], 'AXIS': ['axismf.com'],
+    'BANDHAN': ['bandhanamc.com'], 'BBNP': ['barodabnpparibasmf.in'], 'BOI': ['boimf.in'], 'CANARA': ['canararobecomf.com'],
+    'DSP': ['dspim.com'], 'EDEL': ['edelweissmf.com'], 'FRANKLIN': ['franklintempleton.com'], 'HDFC': ['hdfcfund.com'],
+    'HELIOS': ['helioscapital.in'], 'HSBC': ['hsbc.co.in'], 'ICICI': ['icicipruamc.com'], 'INVESCO': ['invescoindia.com'],
+    'ITI': ['itiorg.com'], 'JM': ['jmfl.com'], 'KOTAK': ['kotak.com'], 'MAHINDRA': ['mahindramanulife.com'],
+    'MIRAE': ['miraeasset.com', 'india.miraeasset.com'], 'MOTILAL': ['motilaloswal.com'], 'NIPPON': ['nipponindiaim.com'], 'PGIM': ['pgimindia.com'],
+    'PPFAS': ['ppfas.com'], 'QUANT': ['quant.in'], 'SBI': ['sbimf.com'], 'SUNDARAM': ['sundarammutual.com'],
+    'TATA': ['tataamc.com'], 'UNION': ['unionmf.com'], 'UTI': ['uti.co.in', 'utimf.com'], 'WHITEOAK': ['whiteoakinvestors.com'],
+}
+NOREPLY = re.compile(r'no-?reply|donotreply|do-not-reply|mailer|outreach|transactional|newsletter|maportal|gift', re.I)
+SIDE = re.compile(r'\b(nfo|sif|gift|altiva|annexure|invoice|pms|aif)\b', re.I)
+
+
+def _addrs(v):
+    return [a.strip().strip('<>') for a in re.findall(r'[\w.+-]+@[\w.-]+', v or '')]
+
+
+@app.get('/api/contact')
+def contact():
+    amc = request.args.get('amc', '')
+    doms = AMC_DOMAINS.get(amc)
+    if not doms:
+        return jsonify(to=[], cc=[], subject='')
+    rt = S.get('gmail_rt')
+    if not rt:
+        return jsonify(error='gmail_not_connected'), 400
+    tok = G.access_token(rt, A.CLIENT_ID, A.CLIENT_SECRET)
+    q = '{' + ' '.join(f'from:{d} cc:{d} to:{d}' for d in doms) + '} (brokerage OR commission OR remuneration OR structure)'
+    ids = G.list_ids(tok, q + ' in:anywhere', 15)
+    ok = lambda a: any(a.lower().endswith('@' + d) or a.lower().endswith('.' + d) for d in doms) and not NOREPLY.search(a)
+    best = None
+    for mid in ids:
+        h = G.headers(tok, mid)
+        if re.match(r'\s*fwd?:', h.get('subject', ''), re.I):   # our own forwards to other people
+            continue
+        frm = [a for a in _addrs(h.get('from')) if ok(a)]
+        rest = [a for a in _addrs(h.get('to')) + _addrs(h.get('cc')) if ok(a)]
+        if not frm and not rest:
+            continue
+        cand = {'to': (frm or rest)[:1], 'cc': [a for a in (frm + rest)[1:] if a not in (frm or rest)[:1]][:3], 'subject': h.get('subject', '')}
+        if not SIDE.search(cand['subject']):
+            best = cand; break
+        best = best or cand
+    return jsonify(best or {'to': [], 'cc': [], 'subject': ''})
 
 
 @app.post('/api/upload')
