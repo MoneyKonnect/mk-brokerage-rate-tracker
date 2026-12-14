@@ -31,7 +31,7 @@ select,input[type=text],input[type=number],input[type=password]{min-height:44px;
 .warn{background:var(--warn);border-radius:10px;padding:14px 16px;margin-top:20px}
 .warn b{font-weight:600}.warn ul{margin:6px 0 0;padding-left:20px}.warn details{margin-top:6px;font-size:14px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
-.kpi{border:0;border-top:2px solid var(--ink);padding:8px 0 0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.kpi:hover span,.kpi:focus-visible span{color:var(--ink);text-decoration:underline}.kl{list-style:none;padding:0;margin:8px 0 0;max-height:62vh;overflow:auto}.kl li{border-bottom:1px solid var(--line)}.kl button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:8px 4px;cursor:pointer;font-size:14px}.kl button:hover,.kl button:focus-visible{background:var(--line)}.kl small{display:block;color:var(--mute)}.kl h3{font-size:15px;margin:14px 0 4px}.kpi .fig-n{font-size:32px}.kpi span{display:block;font-size:14px;color:var(--mute)}
+.kpi{display:block;border-top:2px solid var(--ink);padding:8px 0 0;color:var(--ink);text-decoration:none}.kpi:hover span,.kpi:focus-visible span{color:var(--ink);text-decoration:underline}.kl{list-style:none;padding:0;margin:8px 0 0}.kl li{border-bottom:1px solid var(--line)}.kl a{color:var(--ink);text-decoration:none;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;width:100%;padding:8px 4px;cursor:pointer;font-size:14px}.kl a:hover,.kl a:focus-visible{background:var(--line)}.kl small{display:block;color:var(--mute)}.kl h3{font-size:15px;margin:14px 0 4px}.kpi .fig-n{font-size:32px}.kpi span{display:block;font-size:14px;color:var(--mute)}
 .board{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
 .mv{display:grid;grid-template-columns:minmax(0,1fr) 120px 64px;gap:4px 10px;align-items:center;font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
 .mv .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mv .n small{display:block;color:var(--mute)}
@@ -94,7 +94,6 @@ textarea{width:100%;min-height:110px;font:14px/1.4 Inter,sans-serif;border:1px s
 <section class="band hide" id="detail"></section>
 </main>
 </div>
-<dialog id="dKpi"><div class="dlg"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h2 id="kTitle"></h2><button class="btn" id="kClose" type="button">Close</button></div><p class="msg note" id="kSub"></p><div id="kBody"></div></div></dialog>
 <dialog id="dUp"><div class="dlg">
   <h2>Upload a structure PDF</h2>
   <p class="msg">For files that did not come by mail. The free reader extracts the rates and you check them before saving.</p>
@@ -185,7 +184,7 @@ function home(){
   const tot=Object.keys(BASE.amcs).length;
   const fresh=Object.keys(G).filter(c=>G[c][M]&&G[c][M].actual).length;
   for(const c of Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name))){const g=G[c][M];(g&&g.actual?KD.have:KD.lack).push({c,name:BASE.amcs[c].name,label:g?g.label:'no structure yet'})}
-  $('kpis').innerHTML=[[amcCh,'AMCs changed rates','amcs'],[up,'schemes up','ups'],[dn,'schemes down','dns'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M),'fresh']].map(k=>`<button type="button" class="kpi" data-k="${k[2]}" title="Show the list"><div class="fig-n">${esc(k[0])}</div><span>${esc(k[1])}</span></button>`).join('');
+  $('kpis').innerHTML=[[amcCh,'AMCs changed rates','amcs'],[up,'schemes up','ups'],[dn,'schemes down','dns'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M),'fresh']].map(k=>`<a class="kpi" href="#list-${k[2]}" title="Open the full list"><div class="fig-n">${esc(k[0])}</div><span>${esc(k[1])}</span></a>`).join('');
   const top=(arr,cls)=>{const mx=Math.max(...arr.map(x=>Math.abs(x.d)),0.01);return arr.slice(0,10).map(x=>`<div class="mv"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><div class="bar" style="width:${Math.max(4,Math.abs(x.d)/mx*100)}%;background:var(--${cls})"></div><div class="num ${cls}">${sgn(x.d)}${fmt(x.d)}</div></div>`).join('')||'<p class="note">None this month.</p>'};
   const ups=rows.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),dns=rows.filter(x=>x.d<0).sort((a,b)=>a.d-b.d);KD.ups=ups;KD.dns=dns;
   $('board').innerHTML=`<div><h2>Biggest increases</h2>${top(ups,'up')}</div><div><h2>Biggest cuts</h2>${top(dns,'dn')}</div>`;
@@ -230,7 +229,7 @@ function search(){
   el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
 }
 function syncY(){for(let i=0;i<4;i++)$('y'+(i+1)).setAttribute('aria-pressed',yi==i)}
-function route(){const h=location.hash.slice(1);if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
+function route(){const h=location.hash.slice(1);if(/^list-(amcs|ups|dns|fresh)$/.test(h))listPage(h.slice(5));else if(h.startsWith('amc-')&&BASE.amcs[h.slice(4).toUpperCase()])detail(h.slice(4).toUpperCase());else{CUR=null;$('detail').classList.add('hide');$('home').classList.remove('hide');home()}}
 function render(){rebuild();fillSel();overdue();route()}
 
 $('selM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selP').value=P;route()};
@@ -238,21 +237,22 @@ $('selP').onchange=e=>{P=e.target.value;route()};
 for(let i=0;i<4;i++)$('y'+(i+1)).onclick=()=>{yi=i;syncY();route()};
 $('q').oninput=search;
 let KD={amcs:[],ups:[],dns:[],have:[],lack:[]};
-function kpiOpen(k){
-  const vs=`${YL[yi]} year trail, ${ml(M)} vs ${ml(P)}`;let t='',body='';
-  const amcLi=x=>`<li><button data-c="${x.c}"><span>${esc(x.name)}<small>${esc(x.label)}</small></span><span>${x.u?`<span class="up">▲ ${x.u}</span> `:''}${x.d?`<span class="dn">▼ ${x.d}</span>`:''}</span></button></li>`;
-  const schLi=x=>`<li><button data-c="${x.c}"><span>${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></span><span class="num ${x.d>0?'up':'dn'}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span></button></li>`;
-  const stLi=x=>`<li><button data-c="${x.c}"><span>${esc(x.name)}</span><span class="note">${esc(x.label)}</span></button></li>`;
-  const none='<p class="note">None.</p>';
-  if(k==='amcs'){t=`${KD.amcs.length} AMCs changed rates`;body=KD.amcs.length?`<ul class="kl">${KD.amcs.map(amcLi).join('')}</ul>`:none}
-  else if(k==='ups'){t=`${KD.ups.length} schemes up`;body=KD.ups.length?`<ul class="kl">${KD.ups.map(schLi).join('')}</ul>`:none}
-  else if(k==='dns'){t=`${KD.dns.length} schemes down`;body=KD.dns.length?`<ul class="kl">${KD.dns.map(schLi).join('')}</ul>`:none}
-  else{t=`AMCs with a structure dated ${ml(M)}`;body=`<div class="kl" style="max-height:62vh"><h3>Structure dated ${ml(M)} (${KD.have.length})</h3><ul class="kl" style="max-height:none;margin:0">${KD.have.map(stLi).join('')||'<li class="note">None</li>'}</ul><h3>No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3><ul class="kl" style="max-height:none;margin:0">${KD.lack.map(stLi).join('')||'<li class="note">None</li>'}</ul></div>`}
-  $('kTitle').textContent=t;$('kSub').textContent=(k==='fresh'?'Right side shows the structure in use. ':vs+'. ')+'Click a row to open that AMC.';$('kBody').innerHTML=body;$('dKpi').showModal();
+function listPage(k){
+  home();CUR=null;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
+  const vs=`${YL[yi]} year trail, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Change the month on the main page.`;let t='',body='';
+  const L=(c,inner)=>`<li><a href="#amc-${c.toLowerCase()}">${inner}</a></li>`;
+  const amcLi=x=>L(x.c,`<span>${esc(x.name)}<small>${esc(x.label)}</small></span><span>${x.u?`<span class="up">▲ ${x.u} up</span> `:''}${x.d?`<span class="dn">▼ ${x.d} down</span>`:''}</span>`);
+  const schLi=x=>L(x.c,`<span>${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></span><span class="num ${x.d>0?'up':'dn'}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span>`);
+  const stLi=x=>L(x.c,`<span>${esc(x.name)}</span><span class="note">${esc(x.label)}</span>`);
+  const ul=(a,f)=>a.length?`<ul class="kl">${a.map(f).join('')}</ul>`:'<p class="note">None.</p>';
+  if(k==='amcs'){t=`${KD.amcs.length} AMCs changed rates`;body=ul(KD.amcs,amcLi)}
+  else if(k==='ups'){t=`${KD.ups.length} schemes up`;body=ul(KD.ups,schLi)}
+  else if(k==='dns'){t=`${KD.dns.length} schemes down`;body=ul(KD.dns,schLi)}
+  else{t=`${KD.have.length} / ${KD.have.length+KD.lack.length} AMCs with a structure dated ${ml(M)}`;
+    body=`<h3>Structure dated ${ml(M)} (${KD.have.length})</h3>${ul(KD.have,stLi)}<h3 style="margin-top:24px">No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3>${ul(KD.lack,stLi)}`}
+  el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}Click a row to open that AMC.</p>${body}`;
+  $('bBack').onclick=()=>{location.hash=''};window.scrollTo(0,0);
 }
-$('kpis').onclick=e=>{const b=e.target.closest('.kpi');if(b)kpiOpen(b.dataset.k)};
-$('kClose').onclick=()=>$('dKpi').close();
-$('kBody').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;$('dKpi').close();location.hash='amc-'+b.dataset.c.toLowerCase()};
 $('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='amc-'+t.dataset.c.toLowerCase()};
 window.addEventListener('hashchange',route);
 try{AUM=+(localStorage.getItem('bkg_aum')||AUM)}catch(_){}
