@@ -181,15 +181,31 @@ def _addrs(v):
     return [a.strip().strip('<>') for a in re.findall(r'[\w.+-]+@[\w.-]+', v or '')]
 
 
+CONTACT_TO = {'UTI': 'rajiv.s@uti.co.in'}   # fixed To address per AMC, given by the person (14 Dec)
+
+
 @app.get('/api/contact')
 def contact():
     amc = request.args.get('amc', '')
+    fixed = CONTACT_TO.get(amc)
+    if fixed:
+        try:
+            got = contact_lookup(amc)
+            got = got if isinstance(got, dict) else {}
+        except Exception:
+            got = {}
+        return jsonify(to=[fixed], cc=[a for a in got.get('cc', []) if a.lower() != fixed], subject=got.get('subject', ''))
+    r = contact_lookup(amc)
+    return (jsonify(r[0]), r[1]) if isinstance(r, tuple) else jsonify(r)
+
+
+def contact_lookup(amc):
     doms = AMC_DOMAINS.get(amc)
     if not doms:
-        return jsonify(to=[], cc=[], subject='')
+        return {'to': [], 'cc': [], 'subject': ''}
     rt = S.get('gmail_rt')
     if not rt:
-        return jsonify(error='gmail_not_connected'), 400
+        return {'error': 'gmail_not_connected'}, 400
     tok = G.access_token(rt, A.CLIENT_ID, A.CLIENT_SECRET)
     q = '{' + ' '.join(f'from:{d} cc:{d} to:{d}' for d in doms) + '} subject:(brokerage OR commission OR remuneration OR structure) ' + EXCL_Q
     ids = G.list_ids(tok, f'label:"{LABEL}" ' + q, 25) or G.list_ids(tok, q + ' in:anywhere', 25)
@@ -206,7 +222,7 @@ def contact():
         cand = {'to': (frm or rest)[:1], 'cc': [a for a in (frm + rest)[1:] if a not in (frm or rest)[:1]][:3], 'subject': h.get('subject', '')}
         if not SIDE.search(cand['subject']) or re.search(r'mutual fund', cand['subject'], re.I):   # never reply on an AIF / PMS / SIF-only / NFO thread
             best = cand; break
-    return jsonify(best or {'to': [], 'cc': [], 'subject': ''})
+    return best or {'to': [], 'cc': [], 'subject': ''}
 
 
 @app.post('/api/upload')
