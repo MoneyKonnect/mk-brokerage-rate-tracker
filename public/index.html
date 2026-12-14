@@ -102,6 +102,20 @@ table.cmp tbody tr:hover{background:var(--soft)}
 @media(max-width:1100px){.board{grid-template-columns:1fr 1fr}.board .pane:last-child{grid-column:1/-1}}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand small,.side hr{display:none}.side .brand{width:100%;margin-bottom:6px}.nv{width:auto;min-height:38px;font-size:14px}.side .who{width:100%;border:0;margin-top:6px}.board{grid-template-columns:1fr}}
 
+
+/* Smaller type (person, 14 Dec: "font is too big, make it decent") */
+body{font-size:14px;line-height:1.5}button,select,input{font-size:14px}
+h1{font-size:clamp(22px,3vw,30px)}h2{font-size:19px}h3{font-size:15px}
+.topbar h1{font-size:clamp(19px,1.8vw,23px)}.sub{font-size:13px}
+.ctl label{font-size:13px}
+.side .brand{font-size:16px}.side .brand small{font-size:11px;margin-bottom:16px}
+.nv{font-size:13.5px;min-height:36px}
+.kpi .ic{width:38px;height:38px;font-size:17px;border-radius:10px}.kpi .fig-n{font-size:24px}.kpi .vl{font-size:12px}
+.pane h2{font-size:16px}.mvp,.ovr{font-size:13px;padding:6px 0}.pill{font-size:12px;padding:2px 8px}.otag{font-size:11px}.more{font-size:12px}
+.tile h3{font-size:14.5px}.tile .meta{font-size:12px}.tile .ch{font-size:13px}
+table{font-size:13px}th{font-size:12px}.note,.msg{font-size:12.5px}.dlg h2{font-size:18px}
+#wlRem{font-size:13px;padding:8px 12px}
+.badge{font-size:11px;min-width:18px}
 </style></head><body>
 <div id="gate" class="band hide"><h1>Brokerage rate tracker</h1><p class="sub" style="margin:12px auto 24px">MoneyKonnect internal tool. Sign in with your @moneykonnect.in Google account.</p><a class="btn p" style="display:inline-flex;align-items:center;text-decoration:none" href="/api/login">Sign in with Google</a></div>
 <div id="app" class="hide shell">
