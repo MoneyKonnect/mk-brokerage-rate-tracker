@@ -276,7 +276,7 @@ $('selM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];
 $('selP').onchange=e=>{P=e.target.value;route()};
 for(let i=0;i<4;i++)$('y'+(i+1)).onclick=()=>{yi=i;syncY();route()};
 $('q').oninput=search;
-let KD={amcs:[],ups:[],dns:[],have:[],lack:[]},OV={now:[],past:[]};
+let KD={amcs:[],ups:[],dns:[],have:[],lack:[]},OV={now:[],past:[]},LV='flat';try{LV=localStorage.getItem('bkg_lv')||'flat'}catch(_){}
 function listPage(k){
   home();CUR=null;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
   const vs=`${YL[yi]} year trail, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Change the month on the main page.`;let t='',body='';
@@ -286,14 +286,18 @@ function listPage(k){
   const stLi=x=>L(x.c,`<span>${esc(x.name)}</span><span class="note">${esc(x.label)}</span>`);
   const ul=(a,f)=>a.length?`<ul class="kl">${a.map(f).join('')}</ul>`:'<p class="note">None.</p>';
   if(k==='amcs'){t=`${KD.amcs.length} AMCs changed rates`;body=ul(KD.amcs,amcLi)}
-  else if(k==='ups'){t=`${KD.ups.length} schemes up`;body=ul(KD.ups,schLi)}
-  else if(k==='dns'){t=`${KD.dns.length} schemes down`;body=ul(KD.dns,schLi)}
+  else if(k==='ups'||k==='dns'){const arr=KD[k];t=`${arr.length} schemes ${k==='ups'?'up':'down'}`;
+    const sw=`<div class="seg" role="group" aria-label="Arrange list" style="margin:12px 0 4px"><button data-lv="flat" aria-pressed="${LV==='flat'}">Biggest change first</button><button data-lv="amc" aria-pressed="${LV==='amc'}">By AMC</button></div>`;
+    if(LV==='amc'){const by={};arr.forEach(x=>(by[x.c]=by[x.c]||[]).push(x));
+      const gs=Object.keys(by).sort((a,b)=>by[b].length-by[a].length||BASE.amcs[a].name.localeCompare(BASE.amcs[b].name));
+      body=sw+gs.map(c=>{const xs=by[c],avg=xs.reduce((t,x)=>t+x.d,0)/xs.length;return `<h3 style="margin-top:22px;display:flex;justify-content:space-between;gap:12px"><a href="#amc-${c.toLowerCase()}" style="color:var(--ink)">${esc(BASE.amcs[c].name)}</a><span class="note" style="font-family:Inter,sans-serif;font-weight:500">${xs.length} scheme${xs.length>1?'s':''} · avg <span class="${avg>0?'up':'dn'}">${sgn(avg)}${fmt(avg)}</span> pp</span></h3>`+ul(xs,schLi)}).join('')}
+    else body=sw+ul(arr,schLi)}
   else if(k==='over'){const oL=x=>L(x[2],`<span>${esc(x[0])}</span><span class="note">${esc(x[1])}</span>`);t=`${OV.now.length} structure${OV.now.length==1?'':'s'} overdue now`;
     body=ul(OV.now,oL)+`<h3 style="margin-top:24px">Missed an earlier structure, rates carried forward (${OV.past.length})</h3>`+ul(OV.past,oL)}
   else{t=`${KD.have.length} / ${KD.have.length+KD.lack.length} AMCs with a structure dated ${ml(M)}`;
     body=`<h3>Structure dated ${ml(M)} (${KD.have.length})</h3>${ul(KD.have,stLi)}<h3 style="margin-top:24px">No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3>${ul(KD.lack,stLi)}`}
   el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='over'?'Monthly AMCs are due by the 7th, quarterly by the 15th of the quarter\'s first month. ':k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}Click a row to open that AMC.</p>${body}`;
-  $('bBack').onclick=()=>{location.hash=''};window.scrollTo(0,0);
+  $('bBack').onclick=()=>{location.hash=''};el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv;try{localStorage.setItem('bkg_lv',LV)}catch(_){};listPage(k)});window.scrollTo(0,0);
 }
 $('tiles').onclick=e=>{const t=e.target.closest('.tile');if(t)location.hash='amc-'+t.dataset.c.toLowerCase()};
 window.addEventListener('hashchange',route);
