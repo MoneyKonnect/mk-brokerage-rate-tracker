@@ -95,7 +95,8 @@ body{background:var(--soft)}
 .tiles .tile{border:0;box-shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04)}.tiles .tile:hover{box-shadow:0 0 0 2px var(--pr)}.tile.carry{background:var(--bg);opacity:.75}
 #detail{background:var(--bg);border-radius:12px;padding:18px 16px!important;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 #detail .blk th.num,#detail .blk td.num{width:72px;min-width:72px;max-width:72px;padding-left:4px;padding-right:4px}#detail .blk tbody td:first-child,#detail .blk thead th:first-child{min-width:176px}#detail .blk td:nth-child(2) svg{width:72px}#detail .ctl{box-shadow:none;padding:0}
-table.cmp tbody tr:hover{background:var(--soft)}.reqs{font:500 14px Inter,sans-serif;border:1px solid var(--pr);color:var(--pr);background:var(--bg);border-radius:6px;padding:2px 7px;cursor:pointer;white-space:nowrap}.reqs:hover{background:var(--pr);color:#fff}.reqt td{vertical-align:middle}.sortb{all:unset;cursor:pointer;font:inherit;font-weight:600;color:var(--ink);white-space:nowrap}.sortb:focus-visible{outline:3px solid var(--pr)}
+table.cmp tbody tr:hover{background:var(--soft)}
+.wl,tr.wl td,.blk tr.wl td:first-child,li.wl a{background:light-dark(#eceef1,#252b34)!important}.wlt{display:inline-block;margin-left:6px;font:600 10.5px/1.6 Inter,sans-serif;letter-spacing:.02em;color:light-dark(#4b5563,#c7ccd4);background:light-dark(#d9dde3,#363d48);border-radius:4px;padding:0 5px;vertical-align:1px;white-space:nowrap}.mvp.wl{margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:6px}.reqs{font:500 14px Inter,sans-serif;border:1px solid var(--pr);color:var(--pr);background:var(--bg);border-radius:6px;padding:2px 7px;cursor:pointer;white-space:nowrap}.reqs:hover{background:var(--pr);color:#fff}.reqt td{vertical-align:middle}.sortb{all:unset;cursor:pointer;font:inherit;font-weight:600;color:var(--ink);white-space:nowrap}.sortb:focus-visible{outline:3px solid var(--pr)}
 @media(max-width:1100px){.board{grid-template-columns:1fr 1fr}.board .pane:last-child{grid-column:1/-1}}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand small,.side hr{display:none}.side .brand{width:100%;margin-bottom:6px}.nv{width:auto;min-height:38px;font-size:14px}.side .who{width:100%;border:0;margin-top:6px}.board{grid-template-columns:1fr}}
 
@@ -164,6 +165,7 @@ const addM=(m,k)=>{let y=+m.slice(0,4),n=+m.slice(5)-1+k;y+=Math.floor(n/12);n=(
 const now=new Date();const curM=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
 const fmt=(v,d=2)=>v==null||isNaN(v)?'':(+v).toFixed(d);
 const sgn=v=>v>0?'+':'';
+let WL=new Set();const isWL=(c,s)=>WL.has(c+'|'+s);const WLT='<span class="wlt" title="On your whitelist">Whitelist</span>';
 let BASE=null,EXTRA=[],PEND=[],ME=null,yi=0,M=null,P=null,AUM=10000000,G={};
 const EXCL='Excluded by your choice: LIC MF, Samco, Unifi, Bajaj Finserv, Carnelian; no SIF, GIFT City, PMS or AIF.';
 
@@ -234,7 +236,7 @@ function home(){
   const fresh=Object.keys(G).filter(c=>G[c][M]&&G[c][M].actual).length;
   for(const c of Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name))){const g=G[c][M];(g&&g.actual?KD.have:KD.lack).push({c,name:BASE.amcs[c].name,label:g?g.label:'no structure yet'})}
   $('kpis').innerHTML=[[amcCh,'AMCs changed rates','amcs'],[up,'schemes up','ups'],[dn,'schemes down','dns'],[fresh+' / '+tot,'AMCs with a structure dated '+ml(M),'fresh']].map(k=>`<a class="kpi" href="#list-${k[2]}" title="Open the full list"><span class="ic" style="${KI[k[2]][1]}">${KI[k[2]][0]}</span><span><span class="fig-n ${KI[k[2]][2]}" style="display:block;color:var(--${KI[k[2]][2]||'ink'})">${esc(k[0])}</span><span>${esc(k[1])}</span><span class="vl">View list →</span></span></a>`).join('');
-  const top=(arr,cls)=>arr.slice(0,8).map(x=>`<a class="mvp" style="color:inherit;text-decoration:none" href="#amc-${x.c.toLowerCase()}"><div class="n">${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><span class="pill ${cls}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span></a>`).join('')||'<p class="note">None this month.</p>';
+  const top=(arr,cls)=>arr.slice(0,8).map(x=>`<a class="mvp${isWL(x.c,x.s)?' wl':''}" style="color:inherit;text-decoration:none" href="#amc-${x.c.toLowerCase()}"><div class="n">${esc(x.s)}${isWL(x.c,x.s)?WLT:''}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></div><span class="pill ${cls}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span></a>`).join('')||'<p class="note">None this month.</p>';
   const ups=rows.filter(x=>x.d>0).sort((a,b)=>b.d-a.d),dns=rows.filter(x=>x.d<0).sort((a,b)=>a.d-b.d);KD.ups=ups;KD.dns=dns;
   const ovp=OV.now.length?OV.now.map(x=>`<div class="ovr"><a href="#amc-${x[2].toLowerCase()}" style="color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>${esc(x[0])}</b></a><span style="display:flex;gap:6px;align-items:center"><span class="otag">${esc(x[3])}</span><button class="reqs" data-req="${x[2]}" title="Request this structure: opens a Gmail email, nothing is sent" aria-label="Request ${esc(x[0])} structure">✉</button></span></div>`).join(''):'<p class="note">Nothing overdue right now.</p>';
   $('board').innerHTML=`<div class="pane"><h2>Biggest increases</h2>${top(ups,'up')}${ups.length>8?`<a class="more" href="#list-ups">All ${ups.length} increases →</a>`:''}</div><div class="pane"><h2>Biggest cuts</h2>${top(dns,'dn')}${dns.length>8?`<a class="more" href="#list-dns">All ${dns.length} cuts →</a>`:''}</div><div class="pane"><h2>⚑ Overdue structures</h2>${ovp}${OV.due.length?`<a class="more" href="#list-over">All ${OV.due.length} AMCs that owe a structure →</a>`:''}</div>`;
@@ -255,7 +257,7 @@ function detail(c){
   const sm=m=>ml(m).replace(' 20',' ');
   const cell=(s,i)=>{const v=val(c,g[ms[i]].rates[s]),o=val(c,g[ms[i-1]].rates[s]);if(v==null||o==null)return null;const d=+(v-o).toFixed(4);return{d,pc:o?d/o:null,cl:d>0?'cu':d<0?'cd':''}};
   const head=`<tr><th>Scheme</th><th>Trend</th>${ms.slice().reverse().map(m=>`<th class="num">${sm(m)}${g[m].actual?'':'*'}</th>`).join('')}</tr>`;   // newest month first
-  const body=ks.map(s=>{let h=`<tr><td>${esc(s)}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>`;
+  const body=ks.map(s=>{let h=`<tr${isWL(c,s)?' class="wl"':''}><td>${esc(s)}${isWL(c,s)?WLT:''}</td><td class="up" style="color:var(--pr)">${spark(c,s)}</td>`;
     for(let i=ms.length-1;i>=0;i--){const m=ms[i],x=i?cell(s,i):null;
       const ch=x&&x.d?`<span class="chg ${x.cl}">${x.d>0?'▲':'▼'} ${sgn(x.d)+fmt(x.d)}</span>`:'';
       h+=`<td class="num${g[m].actual?'':' car'}">${fmt(val(c,g[m].rates[s]))}${ch}</td>`}
@@ -274,9 +276,9 @@ function detail(c){
 }
 function search(){
   const q=$('q').value.trim().toLowerCase();const el=$('searchRes');if(q.length<3){el.innerHTML='';return}
-  const rs=[];for(const c in BASE.amcs){const g=G[c][M];if(!g)continue;const pg=G[c][P];for(const s in g.rates)if(s.toLowerCase().includes(q)){const n=val(c,g.rates[s]),o=pg&&pg.rates[s]?val(c,pg.rates[s]):null;rs.push({amc:BASE.amcs[c].name,s,n,o,d:o==null||n==null?null:+(n-o).toFixed(4)})}}
+  const rs=[];for(const c in BASE.amcs){const g=G[c][M];if(!g)continue;const pg=G[c][P];for(const s in g.rates)if(s.toLowerCase().includes(q)){const n=val(c,g.rates[s]),o=pg&&pg.rates[s]?val(c,pg.rates[s]):null;rs.push({c,amc:BASE.amcs[c].name,s,n,o,d:o==null||n==null?null:+(n-o).toFixed(4)})}}
   rs.sort((a,b)=>(b.n||0)-(a.n||0));
-  el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.amc)}</td><td>${esc(r.s)}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
+  el.innerHTML=`<h2>“${esc(q)}” across AMCs, ${ml(M)}</h2><div class="scroll"><table class="stack"><thead><tr><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">chg pp</th></tr></thead><tbody>${rs.map(r=>`<tr${isWL(r.c,r.s)?' class="wl"':''}><td>${esc(r.amc)}</td><td>${esc(r.s)}${isWL(r.c,r.s)?WLT:''}</td><td class="num">${fmt(r.o)}</td><td class="num">${fmt(r.n)}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}">${r.d==null?'':r.d?sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="5">No scheme matches.</td></tr>'}</tbody></table></div>`;
 }
 function syncY(){for(let i=0;i<4;i++)$('y'+(i+1)).setAttribute('aria-pressed',yi==i)}
 function route(){const h=location.hash.slice(1);const nv=h.startsWith('compare')?'cmp':h.startsWith('list-over')?'over':h==='all'||h.startsWith('amc-')?'all':'home';document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('on',a.dataset.nav===nv));
@@ -293,9 +295,9 @@ let KD={amcs:[],ups:[],dns:[],have:[],lack:[]},OV={now:[],past:[]},LV='flat';try
 function listPage(k){
   home();CUR=null;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
   const vs=`${YL[yi]} year trail, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Change the month on the main page.`;let t='',body='';
-  const L=(c,inner)=>`<li><a href="#amc-${c.toLowerCase()}">${inner}</a></li>`;
+  const L=(c,inner,w)=>`<li${w?' class="wl"':''}><a href="#amc-${c.toLowerCase()}">${inner}</a></li>`;
   const amcLi=x=>L(x.c,`<span>${esc(x.name)}<small>${esc(x.label)}</small></span><span>${x.u?`<span class="up">▲ ${x.u} up</span> `:''}${x.d?`<span class="dn">▼ ${x.d} down</span>`:''}</span>`);
-  const schLi=x=>L(x.c,`<span>${esc(x.s)}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></span><span class="num ${x.d>0?'up':'dn'}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span>`);
+  const schLi=x=>L(x.c,`<span>${esc(x.s)}${isWL(x.c,x.s)?WLT:''}<small>${esc(x.amc)} · ${fmt(x.o)} → ${fmt(x.n)}</small></span><span class="num ${x.d>0?'up':'dn'}">${x.d>0?'▲':'▼'} ${sgn(x.d)}${fmt(x.d)}</span>`,isWL(x.c,x.s));
   const stLi=x=>L(x.c,`<span>${esc(x.name)}</span><span class="note">${esc(x.label)}</span>`);
   const ul=(a,f)=>a.length?`<ul class="kl">${a.map(f).join('')}</ul>`:'<p class="note">None.</p>';
   if(k==='amcs'){t=`${KD.amcs.length} AMCs changed rates`;body=ul(KD.amcs,amcLi)}
@@ -396,7 +398,7 @@ function comparePage(cat){
   <div class="seg" role="group" aria-label="Trail year">${YL.map((l,i)=>`<button data-cy="${i}" aria-pressed="${yi==i}">${l} yr</button>`).join('')}</div>
   <div class="seg" role="group" aria-label="Which schemes"><button data-cv="all" aria-pressed="${CMPV==='all'}">All schemes</button><button data-cv="chg" aria-pressed="${CMPV==='chg'}">Only changed (${nch})</button></div></div>
   <p class="note" style="margin:12px 0 4px">${rows.length} scheme${rows.length==1?'':'s'}${rows.length?` · highest ${fmt(vs[0])} (${esc(byRate[0].amc)}) · lowest ${fmt(vs[vs.length-1])} (${esc(byRate[byRate.length-1].amc)}) · average ${fmt(avg)}`:''}</p>
-  <div class="scroll"><table class="stack cmp"><thead><tr><th class="num">#</th>${[['amc','AMC',''],['s','Scheme',''],['o',ml(P),'num'],['n',ml(M),'num'],['d','Change pp','num']].map(([k,l,c])=>`<th class="${c}"><button class="sortb" data-sk="${k}" aria-label="Sort by ${l}">${l} ${sk===k?(sd<0?'▼':'▲'):'<span class=note>⇅</span>'}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-c="${r.c}" style="cursor:pointer"><td class="num" data-l="#">${i+1}</td><td data-l="AMC"><b>${esc(r.amc)}</b></td><td data-l="Scheme">${esc(r.s)}</td><td class="num" data-l="${ml(P)}">${fmt(r.o)}</td><td class="num${r.car?' car':''}" data-l="${ml(M)}">${fmt(r.n)}${r.car?'*':''}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}" data-l="Change pp">${r.d==null?'':r.d?(r.d>0?'▲ ':'▼ ')+sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="6">No scheme changed in this type this month.</td></tr>'}</tbody></table></div>`;
+  <div class="scroll"><table class="stack cmp"><thead><tr><th class="num">#</th>${[['amc','AMC',''],['s','Scheme',''],['o',ml(P),'num'],['n',ml(M),'num'],['d','Change pp','num']].map(([k,l,c])=>`<th class="${c}"><button class="sortb" data-sk="${k}" aria-label="Sort by ${l}">${l} ${sk===k?(sd<0?'▼':'▲'):'<span class=note>⇅</span>'}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-c="${r.c}" style="cursor:pointer"${isWL(r.c,r.s)?' class="wl"':''}><td class="num" data-l="#">${i+1}</td><td data-l="AMC"><b>${esc(r.amc)}</b></td><td data-l="Scheme">${esc(r.s)}${isWL(r.c,r.s)?WLT:''}</td><td class="num" data-l="${ml(P)}">${fmt(r.o)}</td><td class="num${r.car?' car':''}" data-l="${ml(M)}">${fmt(r.n)}${r.car?'*':''}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}" data-l="Change pp">${r.d==null?'':r.d?(r.d>0?'▲ ':'▼ ')+sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="6">No scheme changed in this type this month.</td></tr>'}</tbody></table></div>`;
   $('cmpCat').onchange=e=>{location.hash='compare-'+encodeURIComponent(e.target.value)};
   $('cmpM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selM').value=M;$('selP').value=P;comparePage(cat)};
   el.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{yi=+b.dataset.cy;syncY();comparePage(cat)});
@@ -428,17 +430,17 @@ async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-
 function who(){const g=ME.gmail?`<span>Gmail: ${esc(ME.gmailAccount)} connected</span>`:(ME.email===ME.gmailAccount?`<a href="/api/login?gmail=1">Connect Gmail (read-only) for Sync</a>`:`<span>Sync needs ${esc(ME.gmailAccount)} to sign in once and connect Gmail</span>`);
   $('who').innerHTML=`<span>${esc(ME.email)}</span>${g}${ME.lastSync?`<span>Last sync ${esc(new Date(ME.lastSync*1000).toLocaleString())}</span>`:''}<a href="/api/logout">Sign out</a>`;
   const n=$('nPend');n.textContent=PEND.length;n.classList.toggle('hide',!PEND.length)}
-async function load(){const r=await fetch('/api/data');if(r.status===401){$('gate').classList.remove('hide');$('app').classList.add('hide');return}const d=await r.json();BASE=d.baseline;EXTRA=d.extra||[];PEND=d.pending||[];render();who()}
+async function load(){const r=await fetch('/api/data');if(r.status===401){$('gate').classList.remove('hide');$('app').classList.add('hide');return}const d=await r.json();BASE=d.baseline;EXTRA=d.extra||[];WL=new Set();for(const [c,xs] of Object.entries((d.whitelist||{}).schemes||{}))for(const x of xs)WL.add(c+'|'+x.name);PEND=d.pending||[];render();who()}
 
 /* ---------- Excel export ---------- */
 function pctFmt(ws,hd){const R=XLSX.utils.decode_range(ws['!ref']);hd.forEach((h,ci)=>{if(!/% ?chg|chg %/.test(h))return;for(let r=1;r<=R.e.r;r++){const c=ws[XLSX.utils.encode_cell({r,c:ci})];if(c&&c.t==='n')c.z='0.00%'}});return ws}
 $('bXl').onclick=()=>{
   if(!window.XLSX){$('bXl').lastChild.textContent='Export failed to load';return}
   const wb=XLSX.utils.book_new();const names=Object.keys(BASE.amcs).sort((x,y)=>BASE.amcs[x].name.localeCompare(BASE.amcs[y].name));
-  const keep=yi;const chg=[['AMC','Scheme','Month','vs',...YL.flatMap(l=>[l+' yr prev',l+' yr new',l+' yr chg pp']),'Source']];
+  const keep=yi;const chg=[['AMC','Scheme','Whitelist','Month','vs',...YL.flatMap(l=>[l+' yr prev',l+' yr new',l+' yr chg pp']),'Source']];
   for(const c of names){const g=G[c];for(let i=1;i<MS.length;i++){const m=MS[i],p=MS[i-1];if(!g[m]||!g[p]||!g[m].actual)continue;
     for(const s in g[m].rates){const a=g[m].rates[s],b=g[p].rates[s];if(!b)continue;const nv=[],ov=[];for(let y=0;y<4;y++){yi=y;nv.push(val(c,a));ov.push(val(c,b))}
-      if(nv.every((x,i)=>x===ov[i]))continue;chg.push([BASE.amcs[c].name,s,ml(m),ml(p),...nv.flatMap((n,i)=>{const o=ov[i];return n==null||o==null?[o,n,'']:[o,n,+(n-o).toFixed(4)]}),g[m].label])}}}
+      if(nv.every((x,i)=>x===ov[i]))continue;chg.push([BASE.amcs[c].name,s,isWL(c,s)?'Yes':'',ml(m),ml(p),...nv.flatMap((n,i)=>{const o=ov[i];return n==null||o==null?[o,n,'']:[o,n,+(n-o).toFixed(4)]}),g[m].label])}}}
   const sum=[['AMC','Frequency','Structures used']];for(const c of names)sum.push([BASE.amcs[c].name,BASE.amcs[c].freq,snapsOf(c).map(s=>ml(s.month)+': '+s.label).join('; ')]);
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(sum),'Summary');XLSX.utils.book_append_sheet(wb,pctFmt(XLSX.utils.aoa_to_sheet(chg),chg[0]),'Changes only');
   // Per-AMC sheets: latest month first, under each rate a row with the change vs the month before (pp and %), green up / red down
@@ -447,7 +449,7 @@ $('bXl').onclick=()=>{
     const ys=c==='QUANT'?[0]:[0,1,2,3];const r0=[{v:'',s:HS}],r1=[{v:'Scheme',s:SS}],merges=[];
     for(const y of ys){merges.push({s:{r:0,c:r1.length},e:{r:0,c:r1.length+RMS.length-1}});RMS.forEach((m,i)=>{r0.push({v:i?'':(c==='QUANT'?'Rate for your AUM slab':YL[y]+' year trail')+': rate % (change below)',s:HS});r1.push({v:ml(m)+(g[m]&&!g[m].actual?' (carried)':''),s:SS})})}
     const rows=[[{v:BASE.amcs[c].name+': latest month first. Under each rate: change vs the month before in pp (green = up, red = down, blank = no change). Grey italic = carried forward.',s:{font:{italic:true}}}],r0,r1];
-    for(const s of ks){const ra=[{v:s,s:{font:{bold:true}}}],rb=[{v:''}];
+    for(const s of ks){const w_=isWL(c,s),ra=[{v:s+(w_?'  (whitelist)':''),s:w_?{font:{bold:true},fill:{fgColor:{rgb:'D9D9D9'}}}:{font:{bold:true}}}],rb=[{v:'',s:w_?{fill:{fgColor:{rgb:'D9D9D9'}}}:{}}];
       for(const y of ys){yi=y;const v=MS.map(m=>g[m]&&g[m].rates[s]?val(c,g[m].rates[s]):null);
         for(let i=MS.length-1;i>=0;i--){const m=MS[i],car=g[m]&&!g[m].actual;ra.push(v[i]==null?{v:''}:{v:v[i],t:'n',z:'0.00',s:car?{font:{italic:true,color:{rgb:'808080'}},fill:{fgColor:{rgb:'EDEDED'}}}:{}});
           const o=i?v[i-1]:null,n=v[i];let txt='',col=null;

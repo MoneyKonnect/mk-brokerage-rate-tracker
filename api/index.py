@@ -7,6 +7,7 @@ import _auth as A, _store as S, _gmail as G, _parser as P, _names as N
 
 app = Flask(__name__)
 BASE = json.load(open(os.path.join(os.path.dirname(__file__), '_baseline.json')))
+WHITELIST = json.load(open(os.path.join(os.path.dirname(__file__), '_whitelist.json')))   # NGEN whitelist (person, 14 Dec)
 PASSWORDS = ['ARN263998'] + [p.strip() for p in os.environ.get('PDF_PASSWORDS', '').split(',') if p.strip()]
 LABEL = os.environ.get('GMAIL_LABEL', 'BKG STRUCTURE')
 IGNORE = ('invoice', 'annexure', 'pms', 'sif', 'gift', 'aif', 'nfo', 'factsheet', 'statement', 'presentation')
@@ -74,7 +75,7 @@ def whoami():
 
 @app.get('/api/data')
 def data():
-    return jsonify(baseline=BASE, extra=list(S.hall('structures').values()), pending=sorted(S.hall('pending').values(), key=lambda x: x.get('ts', 0)))
+    return jsonify(baseline=BASE, whitelist=WHITELIST, extra=list(S.hall('structures').values()), pending=sorted(S.hall('pending').values(), key=lambda x: x.get('ts', 0)))
 
 
 def existing_names(amc):

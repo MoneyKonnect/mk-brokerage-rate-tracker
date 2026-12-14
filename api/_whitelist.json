@@ -1,0 +1,380 @@
+{
+ "source": "NGEN Markets Compare Export, uploaded 14 Dec 2026",
+ "schemes": {
+  "MIRAE": [
+   {
+    "name": "Mirae Asset Gold Silver Passive FOF",
+    "amfi": "153814",
+    "ngen": "Mirae Asset Gold Silver Passive FoF - Regular (G)"
+   },
+   {
+    "name": "MIRAE ASSET SMALL CAP FUND",
+    "amfi": "153198",
+    "ngen": "Mirae Asset Small Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Mirae Asset Balanced Advantage Fund",
+    "amfi": "150473",
+    "ngen": "Mirae Asset Balanced Advantage Fund (G)"
+   },
+   {
+    "name": "Mirae Asset Midcap fund",
+    "amfi": "147479",
+    "ngen": "Mirae Asset Midcap Fund (G)"
+   },
+   {
+    "name": "Mirae Asset Multicap Fund",
+    "amfi": "151812",
+    "ngen": "Mirae Asset Multicap Fund - Regular (G)"
+   },
+   {
+    "name": "Mirae Asset Flexi Cap Fund",
+    "amfi": "151414",
+    "ngen": "Mirae Asset Flexi Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Mirae Asset Large & Midcap Fund",
+    "amfi": "112932",
+    "ngen": "Mirae Asset Large & Midcap Fund - Regular (G)"
+   }
+  ],
+  "MOTILAL": [
+   {
+    "name": "Motilal Oswal Developed Market Ex US ETFs FoFs",
+    "amfi": "152091",
+    "ngen": "Motilal Oswal Developed Market Ex US ETFs Overseas Equity Passive FOF-Reg (G)"
+   },
+   {
+    "name": "Motilal Oswal Nasdaq 100 Fund of Fund",
+    "amfi": "145551",
+    "ngen": "Motilal Oswal Nasdaq 100 FOF - Regular (G)"
+   },
+   {
+    "name": "Motilal Oswal Nifty Microcap 250 Index Fund",
+    "amfi": "151815",
+    "ngen": "Motilal Oswal Nifty Microcap 250 Index Fund-Reg (G)"
+   },
+   {
+    "name": "Motilal Oswal Arbitrage Fund",
+    "amfi": "153188",
+    "ngen": "Motilal Oswal Arbitrage Fund - Regular (G)"
+   },
+   {
+    "name": "Motilal Oswal Business Cycle Fund",
+    "amfi": "152794",
+    "ngen": "Motilal Oswal Business Cycle Fund - Regular (G)"
+   },
+   {
+    "name": "Motilal Oswal Nifty MidSmall India Consumption Index Fund",
+    "amfi": "153024",
+    "ngen": "Motilal Oswal Nifty MidSmall India Consumption Index Fund-Reg (G)"
+   },
+   {
+    "name": "Motilal Oswal Large Cap Fund",
+    "amfi": "152352",
+    "ngen": "Motilal Oswal Large Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Motilal Oswal Nifty Capital Market Index Fund",
+    "amfi": "153137",
+    "ngen": "Motilal Oswal Nifty Capital Market Index Fund-Reg (G)"
+   },
+   {
+    "name": "Motilal Oswal Nifty India Defence Index Fund",
+    "amfi": "152711",
+    "ngen": "Motilal Oswal Nifty India Defence Index Fund-Reg (G)"
+   }
+  ],
+  "FRANKLIN": [
+   {
+    "name": "FRANKLIN U.S. OPPORTUNITIES EQUITY ACTIVE FUND OF FUNDS",
+    "amfi": "116633",
+    "ngen": "Franklin U.S. Opportunities Equity Active Fund of Funds-Reg (G)"
+   },
+   {
+    "name": "FRANKLIN INDIA SMALL CAP FUND",
+    "amfi": "103360",
+    "ngen": "Franklin India Small Cap Fund (G)"
+   },
+   {
+    "name": "FRANKLIN INDIA MULTI CAP FUND",
+    "amfi": "152738",
+    "ngen": "Franklin India Multi Cap Fund - Regular (G)"
+   },
+   {
+    "name": "FRANKLIN INDIA OPPORTUNITIES FUND",
+    "amfi": "103151",
+    "ngen": "Franklin India Opportunities Fund - (G)"
+   },
+   {
+    "name": "FRANKLIN INDIA BALANCED ADVANTAGE FUND",
+    "amfi": "150480",
+    "ngen": "Franklin India Balanced Advantage Fund (G)"
+   },
+   {
+    "name": "FRANKLIN INDIA LARGE & MID CAP FUND",
+    "amfi": "102883",
+    "ngen": "Franklin India Large & Mid Cap Fund (G)"
+   },
+   {
+    "name": "FRANKLIN INDIA FLEXICAP FUND",
+    "amfi": "100520",
+    "ngen": "Franklin India Flexi Cap Fund - (G)"
+   }
+  ],
+  "BANDHAN": [
+   {
+    "name": "Bandhan Small Cap Fund",
+    "amfi": "147944",
+    "ngen": "Bandhan Small Cap Fund (G)"
+   },
+   {
+    "name": "Bandhan Balanced Advantage Fund",
+    "amfi": "131357",
+    "ngen": "Bandhan Balanced Advantage Fund (G)"
+   },
+   {
+    "name": "Bandhan Large & Mid Cap Fund",
+    "amfi": "108596",
+    "ngen": "Bandhan Large & Mid Cap Fund (G)"
+   },
+   {
+    "name": "Bandhan Multi Cap Fund",
+    "amfi": "149305",
+    "ngen": "Bandhan Multi Cap Fund (G)"
+   },
+   {
+    "name": "Bandhan Midcap Fund",
+    "amfi": "150402",
+    "ngen": "Bandhan Mid Cap Fund (G)"
+   },
+   {
+    "name": "Bandhan Flexi Cap Fund",
+    "amfi": "108594",
+    "ngen": "Bandhan Flexi Cap Fund (G)"
+   }
+  ],
+  "DSP": [
+   {
+    "name": "DSP Multi Asset Allocation Fund",
+    "amfi": "152053",
+    "ngen": "DSP Multi Asset Allocation Fund - Regular (G)"
+   },
+   {
+    "name": "DSP Small Cap Fund",
+    "amfi": "105989",
+    "ngen": "DSP Small Cap Fund (G)"
+   },
+   {
+    "name": "DSP Value Fund",
+    "amfi": "148594",
+    "ngen": "DSP Value Fund (G)"
+   },
+   {
+    "name": "DSP Multicap Fund",
+    "amfi": "152307",
+    "ngen": "DSP Multi Cap Fund - Regular (G)"
+   },
+   {
+    "name": "DSP Flexi Cap Fund",
+    "amfi": "105875",
+    "ngen": "DSP Flexi Cap Fund (G)"
+   }
+  ],
+  "BOI": [
+   {
+    "name": "Bank of India Aggressive Hybrid Fund",
+    "amfi": "139529",
+    "ngen": "Bank of India Aggressive Hybrid Fund  (G)"
+   },
+   {
+    "name": "Bank of India Flexi Cap Fund",
+    "amfi": "148405",
+    "ngen": "Bank of India Flexi Cap Fund (G)"
+   }
+  ],
+  "WHITEOAK": [
+   {
+    "name": "WHITEOAK CAPITAL MULTI ASSET ALLOCATION FUND",
+    "amfi": "151746",
+    "ngen": "WhiteOak Capital Multi Asset Allocation-Reg (G)"
+   },
+   {
+    "name": "WHITEOAK CAPITAL MID CAP FUND",
+    "amfi": "150583",
+    "ngen": "WhiteOak Capital Mid Cap Fund (G)"
+   },
+   {
+    "name": "WHITEOAK CAPITAL MULTI CAP FUND",
+    "amfi": "152072",
+    "ngen": "WhiteOak Capital Multi Cap Fund - Regular (G)"
+   },
+   {
+    "name": "WHITEOAK CAPITAL SPECIAL OPPORTUNITIES FUND",
+    "amfi": "152643",
+    "ngen": "WhiteOak Capital Special Opportunities Fund-Reg (G)"
+   },
+   {
+    "name": "WHITEOAK CAPITAL FLEXI CAP FUND",
+    "amfi": "150347",
+    "ngen": "WhiteOak Capital Flexi Cap Fund (G)"
+   },
+   {
+    "name": "WHITEOAK CAPITAL LARGE AND MID CAP",
+    "amfi": "152225",
+    "ngen": "WhiteOak Capital Large & Mid Cap Fund - Regular (G)"
+   }
+  ],
+  "EDEL": [
+   {
+    "name": "Edelweiss Mid Cap Fund",
+    "amfi": "140225",
+    "ngen": "Edelweiss Mid Cap Fund (G)"
+   },
+   {
+    "name": "Edelweiss Multi cap Fund",
+    "amfi": "152095",
+    "ngen": "Edelweiss Multi Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Edelweiss Large & Mid Cap Fund",
+    "amfi": "140172",
+    "ngen": "Edelweiss Large & Mid Cap Fund (G)"
+   }
+  ],
+  "NIPPON": [
+   {
+    "name": "NIPPON INDIA SMALL CAP FUND",
+    "amfi": "113177",
+    "ngen": "Nippon India Small Cap Fund (G)"
+   },
+   {
+    "name": "NIPPON INDIA GROWTH MID CAP FUND",
+    "amfi": "100377",
+    "ngen": "Nippon India Growth Mid Cap Fund - (G)"
+   },
+   {
+    "name": "NIPPON INDIA VISION LARGE & MID CAP FUND",
+    "amfi": "100380",
+    "ngen": "Nippon India Vision Large & Mid Cap Fund - (G)"
+   },
+   {
+    "name": "NIPPON INDIA MULTI CAP FUND",
+    "amfi": "101161",
+    "ngen": "Nippon India Multi Cap Fund (G)"
+   },
+   {
+    "name": "NIPPON INDIA FLEXI CAP FUND",
+    "amfi": "149089",
+    "ngen": "Nippon India Flexi Cap Fund - Regular (G)"
+   }
+  ],
+  "HSBC": [
+   {
+    "name": "HSBC Balanced Advantage Fund",
+    "amfi": "151127",
+    "ngen": "HSBC Balanced Advantage Fund (G)"
+   },
+   {
+    "name": "HSBC Flexi Cap Fund",
+    "amfi": "102252",
+    "ngen": "HSBC Flexi Cap Fund (G)"
+   },
+   {
+    "name": "HSBC Midcap Fund",
+    "amfi": "151034",
+    "ngen": "HSBC Midcap Fund (G)"
+   },
+   {
+    "name": "HSBC Large & Mid Cap Fund",
+    "amfi": "146771",
+    "ngen": "HSBC Large & Mid Cap Fund (G)"
+   },
+   {
+    "name": "HSBC Small Cap Fund",
+    "amfi": "151133",
+    "ngen": "HSBC Small Cap Fund (G)"
+   },
+   {
+    "name": "HSBC Multi Cap Fund",
+    "amfi": "151289",
+    "ngen": "HSBC Multi Cap Fund - Regular (G)"
+   }
+  ],
+  "HELIOS": [
+   {
+    "name": "Helios Balanced Advantage Fund",
+    "amfi": "152512",
+    "ngen": "Helios Balanced Advantage Fund - Regular (G)"
+   },
+   {
+    "name": "Helios Large & Mid Cap Fund",
+    "amfi": "152943",
+    "ngen": "Helios Large & Mid Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Helios Small Cap Fund",
+    "amfi": "153909",
+    "ngen": "Helios Small Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Helios Flexi Cap Fund",
+    "amfi": "152136",
+    "ngen": "Helios Flexi Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Helios Mid Cap Fund",
+    "amfi": "153327",
+    "ngen": "Helios Mid Cap Fund - Regular (G)"
+   }
+  ],
+  "UNION": [
+   {
+    "name": "Union Large & Midcap Fund",
+    "amfi": "147748",
+    "ngen": "Union Large & Midcap Fund (G)"
+   }
+  ],
+  "ICICI": [
+   {
+    "name": "ICICI Prudential Aggressive Hybrid Active FOF",
+    "amfi": "102135",
+    "ngen": "ICICI Pru Aggressive Hybrid Active FOF-Reg (G)"
+   }
+  ],
+  "AXIS": [
+   {
+    "name": "Axis Small Cap Fund",
+    "amfi": "125350",
+    "ngen": "AXIS Small Cap Fund (G)"
+   },
+   {
+    "name": "Axis Large &Mid Cap Fund",
+    "amfi": "145112",
+    "ngen": "AXIS Large & Mid Cap Fund - Regular (G)"
+   },
+   {
+    "name": "Axis Mid Cap Fund",
+    "amfi": "114564",
+    "ngen": "AXIS Midcap Fund (G)"
+   },
+   {
+    "name": "Axis Flexi Cap Fund",
+    "amfi": "141927",
+    "ngen": "AXIS Flexi Cap Fund (G)"
+   },
+   {
+    "name": "Axis Multicap Fund",
+    "amfi": "149382",
+    "ngen": "AXIS Multicap Fund (G)"
+   }
+  ],
+  "HDFC": [
+   {
+    "name": "HDFC Focused Fund",
+    "amfi": "102760",
+    "ngen": "HDFC Focused Fund - Regular (G)"
+   }
+  ]
+ }
+}
