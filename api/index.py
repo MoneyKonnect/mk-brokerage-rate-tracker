@@ -92,13 +92,21 @@ def latest_count(amc):
     return len(sn[-1]['rates']) if sn else 0
 
 
+NON_MF = re.compile(r'long[- ]?short|\bsif\b|investment strateg|\baif\b|\bpms\b|portfolio management|titanium|magnum (hybrid|equity)|altiva|arthaya|sapphire|qsif|diviniti|dynasif', re.I)
+
+
 def preview(pid, parsed, source):
     amc = parsed.get('amc')
     rates = parsed.get('rates') or {}
     rows, warn = [], []
     mp = N.match(amc, list(rates), existing_names(amc)) if amc else {}
+    dropped = []
     for n, r in rates.items():
+        if NON_MF.search(n):   # MF only: SIF / AIF / PMS rows that sit in the same PDF are left out
+            dropped.append(n); continue
         rows.append({'name': n, 'match': mp.get(n), **r})
+    if dropped:
+        warn.append(f'Left out {len(dropped)} non-mutual-fund row(s) (SIF/AIF/PMS): ' + ', '.join(dropped[:4]) + ('…' if len(dropped) > 4 else ''))
     if not amc:
         warn.append('Could not tell which AMC this is. Pick it and enter rates by hand, or skip.')
     elif not rows:
@@ -163,7 +171,8 @@ AMC_DOMAINS = {
     'TATA': ['tataamc.com'], 'UNION': ['unionmf.com'], 'UTI': ['uti.co.in', 'utimf.com'], 'WHITEOAK': ['whiteoakinvestors.com'],
 }
 NOREPLY = re.compile(r'no-?reply|donotreply|do-not-reply|mailer|outreach|transactional|newsletter|maportal|gift', re.I)
-SIDE = re.compile(r'\b(nfo|sif|gift|altiva|annexure|invoice|pms|aif)\b', re.I)
+SIDE = re.compile(r'(?<![a-z])(nfo|sif|qsif|dynasif|gift|altiva|annexure|invoice|pms|aif|portfolio|trail fee|long[- ]short|investment strateg\w*)(?![a-z])', re.I)
+EXCL_Q = '-AIF -PMS -qsif -DynaSIF -GIFT -NFO -Altiva -Annexure -invoice -"Trail Fee"'
 
 
 def _addrs(v):
@@ -180,8 +189,8 @@ def contact():
     if not rt:
         return jsonify(error='gmail_not_connected'), 400
     tok = G.access_token(rt, A.CLIENT_ID, A.CLIENT_SECRET)
-    q = '{' + ' '.join(f'from:{d} cc:{d} to:{d}' for d in doms) + '} (brokerage OR commission OR remuneration OR structure)'
-    ids = G.list_ids(tok, q + ' in:anywhere', 15)
+    q = '{' + ' '.join(f'from:{d} cc:{d} to:{d}' for d in doms) + '} subject:(brokerage OR commission OR remuneration OR structure) ' + EXCL_Q
+    ids = G.list_ids(tok, f'label:"{LABEL}" ' + q, 25) or G.list_ids(tok, q + ' in:anywhere', 25)
     ok = lambda a: any(a.lower().endswith('@' + d) or a.lower().endswith('.' + d) for d in doms) and not NOREPLY.search(a)
     best = None
     for mid in ids:
@@ -193,9 +202,8 @@ def contact():
         if not frm and not rest:
             continue
         cand = {'to': (frm or rest)[:1], 'cc': [a for a in (frm + rest)[1:] if a not in (frm or rest)[:1]][:3], 'subject': h.get('subject', '')}
-        if not SIDE.search(cand['subject']):
+        if not SIDE.search(cand['subject']) or re.search(r'mutual fund', cand['subject'], re.I):   # never reply on an AIF / PMS / SIF-only / NFO thread
             best = cand; break
-        best = best or cand
     return jsonify(best or {'to': [], 'cc': [], 'subject': ''})
 
 
