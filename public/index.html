@@ -95,7 +95,7 @@ body{background:var(--soft)}
 .tiles .tile{border:0;box-shadow:0 1px 2px rgba(0,0,0,.06),0 1px 8px rgba(0,0,0,.04)}.tiles .tile:hover{box-shadow:0 0 0 2px var(--pr)}.tile.carry{background:var(--bg);opacity:.75}
 #detail{background:var(--bg);border-radius:12px;padding:18px 16px!important;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 #detail .blk th.num,#detail .blk td.num{width:72px;min-width:72px;max-width:72px;padding-left:4px;padding-right:4px}#detail .blk tbody td:first-child,#detail .blk thead th:first-child{min-width:176px}#detail .blk td:nth-child(2) svg{width:72px}#detail .ctl{box-shadow:none;padding:0}
-table.cmp tbody tr:hover{background:var(--soft)}
+table.cmp tbody tr:hover{background:var(--soft)}.sortb{all:unset;cursor:pointer;font:inherit;font-weight:600;color:var(--ink);white-space:nowrap}.sortb:focus-visible{outline:3px solid var(--pr)}
 @media(max-width:1100px){.board{grid-template-columns:1fr 1fr}.board .pane:last-child{grid-column:1/-1}}
 @media(max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand small,.side hr{display:none}.side .brand{width:100%;margin-bottom:6px}.nv{width:auto;min-height:38px;font-size:14px}.side .who{width:100%;border:0;margin-top:6px}.board{grid-template-columns:1fr}}
 
@@ -290,17 +290,19 @@ function listPage(k){
   const ul=(a,f)=>a.length?`<ul class="kl">${a.map(f).join('')}</ul>`:'<p class="note">None.</p>';
   if(k==='amcs'){t=`${KD.amcs.length} AMCs changed rates`;body=ul(KD.amcs,amcLi)}
   else if(k==='ups'||k==='dns'){const arr=KD[k];t=`${arr.length} schemes ${k==='ups'?'up':'down'}`;
-    const sw=`<div class="seg" role="group" aria-label="Arrange list" style="margin:12px 0 4px"><button data-lv="flat" aria-pressed="${LV==='flat'}">Biggest change first</button><button data-lv="amc" aria-pressed="${LV==='amc'}">By AMC</button></div>`;
-    if(LV==='amc'){const by={};arr.forEach(x=>(by[x.c]=by[x.c]||[]).push(x));
+    const sw=`<div class="seg" role="group" aria-label="Arrange list" style="margin:12px 0 4px"><button data-lv="flat" aria-pressed="${LV==='flat'}">One list</button><button data-lv="amc" aria-pressed="${LV==='amc'}">By AMC</button></div> <label class="note" style="display:inline-flex;gap:8px;align-items:center;margin-left:12px">Sort <select id="lsort">${[['big','Biggest change first'],['small','Smallest change first'],['hi','Highest new rate first'],['lo','Lowest new rate first']].map(([v,l])=>`<option value="${v}" ${LSORT===v?'selected':''}>${l}</option>`).join('')}</select></label>`;
+    const SF={big:(a,b)=>Math.abs(b.d)-Math.abs(a.d),small:(a,b)=>Math.abs(a.d)-Math.abs(b.d),hi:(a,b)=>b.n-a.n,lo:(a,b)=>a.n-b.n}[LSORT]||((a,b)=>0);
+    const srt=a=>a.slice().sort((x,y)=>SF(x,y)||x.amc.localeCompare(y.amc));
+    if(LV==='amc'){const by={};srt(arr).forEach(x=>(by[x.c]=by[x.c]||[]).push(x));
       const gs=Object.keys(by).sort((a,b)=>by[b].length-by[a].length||BASE.amcs[a].name.localeCompare(BASE.amcs[b].name));
       body=sw+gs.map(c=>{const xs=by[c],avg=xs.reduce((t,x)=>t+x.d,0)/xs.length;return `<h3 style="margin-top:22px;display:flex;justify-content:space-between;gap:12px"><a href="#amc-${c.toLowerCase()}" style="color:var(--ink)">${esc(BASE.amcs[c].name)}</a><span class="note" style="font-family:Inter,sans-serif;font-weight:500">${xs.length} scheme${xs.length>1?'s':''} · avg <span class="${avg>0?'up':'dn'}">${sgn(avg)}${fmt(avg)}</span> pp</span></h3>`+ul(xs,schLi)}).join('')}
-    else body=sw+ul(arr,schLi)}
+    else body=sw+ul(srt(arr),schLi)}
   else if(k==='over'){const oL=x=>L(x[2],`<span>${esc(x[0])}</span><span class="note">${esc(x[1])}</span>`);t=`${OV.now.length} structure${OV.now.length==1?'':'s'} overdue now`;
     body=ul(OV.now,oL)+`<h3 style="margin-top:24px">Missed an earlier structure, rates carried forward (${OV.past.length})</h3>`+ul(OV.past,oL)}
   else{t=`${KD.have.length} / ${KD.have.length+KD.lack.length} AMCs with a structure dated ${ml(M)}`;
     body=`<h3>Structure dated ${ml(M)} (${KD.have.length})</h3>${ul(KD.have,stLi)}<h3 style="margin-top:24px">No structure dated ${ml(M)}, last rate carried forward (${KD.lack.length})</h3>${ul(KD.lack,stLi)}`}
   el.innerHTML=`<button class="btn back" id="bBack">← Back</button><h1>${esc(t)}</h1><p class="sub">${k==='over'?'Monthly AMCs are due by the 7th, quarterly by the 15th of the quarter\'s first month. ':k==='fresh'?'Right side shows the structure in use that month. ':esc(vs)+' '}Click a row to open that AMC.</p>${body}`;
-  $('bBack').onclick=()=>{location.hash=''};el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv;try{localStorage.setItem('bkg_lv',LV)}catch(_){};listPage(k)});window.scrollTo(0,0);
+  $('bBack').onclick=()=>{location.hash=''};if($('lsort'))$('lsort').onchange=e=>{LSORT=e.target.value;try{localStorage.setItem('bkg_lsort',LSORT)}catch(_){};listPage(k)};el.querySelectorAll('[data-lv]').forEach(b=>b.onclick=()=>{LV=b.dataset.lv;try{localStorage.setItem('bkg_lv',LV)}catch(_){};listPage(k)});window.scrollTo(0,0);
 }
 
 /* ---------- Compare the same type of scheme across AMCs (type read from the scheme name) ---------- */
@@ -365,6 +367,7 @@ const CATS=[
 ['Special Situations / Opportunities',/special (situation|opportunit)|india opportunit|opportunities fund$/],
 ];
 function catOf(n){const l=n.toLowerCase();for(const [k,r] of CATS)if(r.test(l))return k;return 'Other'}
+let CMPS=['n',-1],LSORT='big';try{LSORT=localStorage.getItem('bkg_lsort')||'big'}catch(_){}
 let CMPV='all';try{CMPV=localStorage.getItem('bkg_cmpv')||'all'}catch(_){}
 function comparePage(cat){
   CUR=null;$('home').classList.add('hide');const el=$('detail');el.classList.remove('hide');
@@ -373,20 +376,22 @@ function comparePage(cat){
       (all[k]=all[k]||[]).push({c,amc:BASE.amcs[c].name,s,n,o,d:o==null?null:+(n-o).toFixed(4),car:!g.actual})}}
   const order=CATS.map(x=>x[0]).concat('Other').filter(k=>all[k]);if(!all[cat])cat=order.includes('Small Cap')?'Small Cap':order[0];
   let rows=(all[cat]||[]).slice();const nch=rows.filter(r=>r.d).length;if(CMPV==='chg')rows=rows.filter(r=>r.d);
-  rows.sort((a,b)=>b.n-a.n||a.amc.localeCompare(b.amc));
-  const vs=rows.map(r=>r.n),avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0;
+  const [sk,sd]=CMPS;const key=r=>sk==='amc'?r.amc:sk==='s'?r.s:r[sk];
+  rows.sort((a,b)=>{const x=key(a),y=key(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return (typeof x==='string'?x.localeCompare(y):x-y)*sd||b.n-a.n||a.amc.localeCompare(b.amc)});
+  const byRate=rows.slice().sort((a,b)=>b.n-a.n),vs=byRate.map(r=>r.n),avg=vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:0;
   const yr=BASE.amcs&&YL[yi]+' year trail';
-  el.innerHTML=`<h1>Compare AMCs: ${esc(cat)}</h1><p class="sub">Every AMC's ${esc(cat)} scheme side by side, highest rate first. ${yr}, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Scheme type is read from the scheme name. * = no new structure that month, rate carried forward. Click a row to open that AMC.</p>
+  el.innerHTML=`<h1>Compare AMCs: ${esc(cat)}</h1><p class="sub">Every AMC's ${esc(cat)} scheme side by side, click any column heading to sort it (click again to flip highest ↔ lowest). ${yr}, base rates excluding GST, ${ml(M)} vs ${ml(P)}. Scheme type is read from the scheme name. * = no new structure that month, rate carried forward. Click a row to open that AMC.</p>
   <div class="ctl"><label>Scheme type <select id="cmpCat">${order.map(k=>`<option ${k===cat?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
   <label>Month <select id="cmpM">${MS.map(m=>`<option value="${m}" ${m===M?'selected':''}>${ml(m)}</option>`).join('')}</select></label>
   <div class="seg" role="group" aria-label="Trail year">${YL.map((l,i)=>`<button data-cy="${i}" aria-pressed="${yi==i}">${l} yr</button>`).join('')}</div>
   <div class="seg" role="group" aria-label="Which schemes"><button data-cv="all" aria-pressed="${CMPV==='all'}">All schemes</button><button data-cv="chg" aria-pressed="${CMPV==='chg'}">Only changed (${nch})</button></div></div>
-  <p class="note" style="margin:12px 0 4px">${rows.length} scheme${rows.length==1?'':'s'}${rows.length?` · highest ${fmt(vs[0])} (${esc(rows[0].amc)}) · lowest ${fmt(vs[vs.length-1])} (${esc(rows[rows.length-1].amc)}) · average ${fmt(avg)}`:''}</p>
-  <div class="scroll"><table class="stack cmp"><thead><tr><th class="num">#</th><th>AMC</th><th>Scheme</th><th class="num">${ml(P)}</th><th class="num">${ml(M)}</th><th class="num">Change pp</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-c="${r.c}" style="cursor:pointer"><td class="num" data-l="#">${i+1}</td><td data-l="AMC"><b>${esc(r.amc)}</b></td><td data-l="Scheme">${esc(r.s)}</td><td class="num" data-l="${ml(P)}">${fmt(r.o)}</td><td class="num${r.car?' car':''}" data-l="${ml(M)}">${fmt(r.n)}${r.car?'*':''}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}" data-l="Change pp">${r.d==null?'':r.d?(r.d>0?'▲ ':'▼ ')+sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="6">No scheme changed in this type this month.</td></tr>'}</tbody></table></div>`;
+  <p class="note" style="margin:12px 0 4px">${rows.length} scheme${rows.length==1?'':'s'}${rows.length?` · highest ${fmt(vs[0])} (${esc(byRate[0].amc)}) · lowest ${fmt(vs[vs.length-1])} (${esc(byRate[byRate.length-1].amc)}) · average ${fmt(avg)}`:''}</p>
+  <div class="scroll"><table class="stack cmp"><thead><tr><th class="num">#</th>${[['amc','AMC',''],['s','Scheme',''],['o',ml(P),'num'],['n',ml(M),'num'],['d','Change pp','num']].map(([k,l,c])=>`<th class="${c}"><button class="sortb" data-sk="${k}" aria-label="Sort by ${l}">${l} ${sk===k?(sd<0?'▼':'▲'):'<span class=note>⇅</span>'}</button></th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr data-c="${r.c}" style="cursor:pointer"><td class="num" data-l="#">${i+1}</td><td data-l="AMC"><b>${esc(r.amc)}</b></td><td data-l="Scheme">${esc(r.s)}</td><td class="num" data-l="${ml(P)}">${fmt(r.o)}</td><td class="num${r.car?' car':''}" data-l="${ml(M)}">${fmt(r.n)}${r.car?'*':''}</td><td class="num ${r.d>0?'cu':r.d<0?'cd':''}" data-l="Change pp">${r.d==null?'':r.d?(r.d>0?'▲ ':'▼ ')+sgn(r.d)+fmt(r.d):'0'}</td></tr>`).join('')||'<tr><td colspan="6">No scheme changed in this type this month.</td></tr>'}</tbody></table></div>`;
   $('cmpCat').onchange=e=>{location.hash='compare-'+encodeURIComponent(e.target.value)};
   $('cmpM').onchange=e=>{M=e.target.value;P=addM(M,-1);if(!MS.includes(P))P=MS[0];$('selM').value=M;$('selP').value=P;comparePage(cat)};
   el.querySelectorAll('[data-cy]').forEach(b=>b.onclick=()=>{yi=+b.dataset.cy;syncY();comparePage(cat)});
   el.querySelectorAll('[data-cv]').forEach(b=>b.onclick=()=>{CMPV=b.dataset.cv;try{localStorage.setItem('bkg_cmpv',CMPV)}catch(_){};comparePage(cat)});
+  el.querySelectorAll('[data-sk]').forEach(b=>b.onclick=()=>{const k=b.dataset.sk;CMPS=CMPS[0]===k?[k,-CMPS[1]]:[k,k==='amc'||k==='s'?1:-1];comparePage(cat)});
   el.querySelector('tbody').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.hash='amc-'+tr.dataset.c.toLowerCase()};
   window.scrollTo(0,0);
 }
